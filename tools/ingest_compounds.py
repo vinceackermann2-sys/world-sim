@@ -4,7 +4,7 @@ RefChem (920,928 curated records) has no bulk FTP directory and no working
 PUG-REST source endpoint as of 2026-12-09 (tested: /substance/source* and
 /sourceall return 400 for "RefChem"; no /pubchem/RefChem/ FTP folder).
 This tool therefore takes a deterministic snapshot via PUG-REST:
-  * every CID in 1..2000 (early-deposited, mostly fundamental compounds --
+  * every CID in 1..20000 (early-deposited, mostly fundamental compounds --
     biased sample, documented as such), plus
   * a curated list of common compounds (validated by molecular formula;
     mismatches are skipped with a warning, never mislabeled).
@@ -72,18 +72,27 @@ def fetch_chunk(cids):
 
 def main():
     curated = {cid: formula for cid, formula in CURATED}
-    all_cids = sorted(set(range(1, 2001)) | set(curated))
+    all_cids = sorted(set(range(1, 20001)) | set(curated))
     seed_molecules = {e["id"]: e for e in json.loads((ROOT / "data" / "molecules.json").read_text())["entries"]}
     props = {}
     for i in range(0, len(all_cids), 100):
         for p in fetch_chunk(all_cids[i:i + 100]):
             props[p["CID"]] = p
+        time.sleep(0.21)  # stay under PUG-REST 5 req/s anonymous limit
     print(f"returned properties for {len(props)} of {len(all_cids)} requested CIDs")
     entries, skipped = [], []
+    seen_inchikeys = set()
+    dup_inchikeys = 0
     for cid in all_cids:
         p = props.get(cid)
         if p is None:
             continue
+        ik = p.get("InChIKey")
+        if ik and ik in seen_inchikeys:
+            dup_inchikeys += 1  # same standard InChIKey under a second CID; lowest CID wins
+            continue
+        if ik:
+            seen_inchikeys.add(ik)
         expected = curated.get(cid)
         if expected and p.get("MolecularFormula") != expected:
             skipped.append((cid, expected, p.get("MolecularFormula")))
@@ -124,14 +133,14 @@ def main():
             "source": "PubChem PUG-REST property endpoint (canonicalization computed descriptors), retrieved 2026-12-09. See tools/ingest_compounds.py for sampling + validation.",
             "retrieved": "2026-12-09",
             "count": len(entries),
-            "sampling": "CIDs 1..2000 (provider-ordered early depositions, biased toward fundamental compounds) plus curated common-compound CIDs validated by molecular formula; RefChem collection (920,928 records) has no FTP/PUG bulk source endpoint as of 2026-12-09 (tested, documented in tool)",
+            "sampling": "CIDs 1..20000 (provider-ordered early depositions, biased toward fundamental compounds) plus curated common-compound CIDs validated by molecular formula; RefChem collection (920,928 records) has no FTP/PUG bulk source endpoint as of 2026-12-09 (tested, documented in tool)",
             "units": {"molecular_weight_g_mol": "g/mol", "exact_mass_da": "Da", "tpsa_A2": "Angstrom^2"},
             "notes": "Identity = CID + InChIKey (isomers/isotopologues share formulas, never InChIKeys). computed_properties are PubChem canonicalization outputs (kind=computed; XLogP is XLogP3). experimental_properties are MEASURED values joined only for seed molecules with conditions. PubChem reuse: mostly public-domain/US-gov data, some contributor datasets carry restrictions -- computed descriptors here derive from structure canonicalization. Skipped curated mismatches: %d (see tool stdout)." % len(skipped),
         },
         "entries": entries,
     }
     OUT.write_text(json.dumps(doc, indent=1), encoding="utf-8")
-    print(f"wrote {len(entries)} compounds ({len(skipped)} curated mismatches skipped: {skipped}) -> {OUT}")
+    print(f"wrote {len(entries)} compounds ({dup_inchikeys} duplicate-InChIKey CIDs dropped, {len(skipped)} curated mismatches: {skipped}) -> {OUT}")
     water = next(e for e in entries if e["cid"] == 962)
     print("water:", water["inchikey"], water["computed_properties"].get("molecular_weight_g_mol"), water["experimental_properties"])
 
