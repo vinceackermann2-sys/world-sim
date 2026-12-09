@@ -36,6 +36,7 @@ CATALOG_NAMES = [
     "materials-phases",
     "compounds",
     "species-skeleton",
+    "traits",
 ]
 
 

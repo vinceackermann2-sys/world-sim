@@ -82,6 +82,9 @@ docs/RESEARCH.md updated with what was verified and what remains seed.
 - IUCN status (~180k assessed): licence-gated — commercial Red List use needs
   prior IUCN consent; store category+assessment ID only under legal review.
 - Traits: TRY plant traits, animal trait databases, IUCN status — sparse fields stay sparse
+- [x] v1.5 EltonTraits ingested: 15,398 bird/mammal species, 122,643 TraitObservations
+      (diet/foraging/activity/body-mass, certainty codes raw), 88.8% GBIF-joined via
+      species-full; MP crystal snapshot scaled 60->250/element (5,343 phases)
 - Foods: USDA FDC Foundation (424 analytical records, Apr/Oct snapshots) + SR Legacy
   (7,793, frozen 2018) raw base ingredients only. Branded label data + FNDDS survey
   dishes are NOT base foods. Store derivation codes (assumed-zero Z ≠ measured zero).

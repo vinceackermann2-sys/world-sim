@@ -214,7 +214,7 @@ class TestCatalogsAndWorldAdd(unittest.TestCase):
 
     def test_all_catalogs_nonempty(self):
         for name in ["fields", "particles", "elements", "bodies", "molecules", "materials",
-                     "cells", "organisms", "foods", "foods-sr-legacy", "exoplanets", "isotopes", "materials-phases", "compounds", "species-skeleton"]:
+                     "cells", "organisms", "foods", "foods-sr-legacy", "exoplanets", "isotopes", "materials-phases", "compounds", "species-skeleton", "traits"]:
             self.assertGreater(len(self.cats[name]), 0, name)
 
     def test_solar_system_bodies_present(self):
@@ -442,7 +442,7 @@ class TestMaterialsPhases(unittest.TestCase):
         cls.phases = cls.cats["materials-phases"]
 
     def test_snapshot_count_and_license_tags(self):
-        self.assertGreaterEqual(len(self.phases), 1000)
+        self.assertGreaterEqual(len(self.phases), 5000)
         self.assertEqual(len(self.phases), self.phases.meta["count"])
         for e in self.phases.entries:
             self.assertEqual(e["license"], "CC-BY-4.0")
@@ -574,6 +574,31 @@ class TestSpeciesFull(unittest.TestCase):
         self.assertEqual(found["family"], "Hominidae")
         self.assertEqual(found["genus"], "Homo")
         self.assertEqual(found["rank"], "SPECIES")
+
+
+class TestTraits(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.cats = load_catalogs()
+        cls.traits = cls.cats["traits"]
+
+    def test_elton_coverage_and_gbif_join(self):
+        self.assertGreaterEqual(len(self.traits), 15000)
+        self.assertEqual(len(self.traits), self.traits.meta["count"])
+        self.assertEqual(sum(len(e["traits"]) for e in self.traits.entries),
+                         self.traits.meta["trait_observations"])
+        matched = sum(1 for e in self.traits.entries if e["gbif_key"])
+        self.assertGreater(matched / len(self.traits), 0.8)
+
+    def test_spot_traits(self):
+        ostrich = next(e for e in self.traits.entries if e["scientific_name"] == "Struthio camelus")
+        mass = next(t for t in ostrich["traits"] if t["trait_id"] == "body_mass")
+        self.assertEqual(mass["value"], 111000.0)  # grams, Dunning 2008 via EltonTraits
+        self.assertEqual(mass["unit"], "g")
+        echidna = next(e for e in self.traits.entries if e["scientific_name"] == "Tachyglossus aculeatus")
+        diet = next(t for t in echidna["traits"] if t["trait_id"] == "diet-inv")
+        self.assertEqual(diet["value"], 100.0)
+        self.assertEqual(diet["certainty"], "ABC")  # preserved raw, not interpreted
 
 
 if __name__ == "__main__":
