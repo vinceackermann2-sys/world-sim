@@ -6,12 +6,23 @@
     "units": {
       "mass_kg": "kg",
       "radius_m": "m (mean radius)",
-      "semi_major_axis_m": "m",
+      "gm_m3_s2": "m³/s² (gravitational parameter)",
+      "gm_uncertainty_m3_s2": "m³/s²",
+      "mass_uncertainty_kg": "kg",
+      "radius_uncertainty_m": "m",
+      "ellipsoid_semi_axes_m": "m (major, intermediate, minor)",
+      "semi_major_axis_m": "m (relative to orbit_parent_id, or the Sun for planets and dwarf planets)",
       "orbital_period_days": "days (sidereal)",
+      "orbital_epoch_jd_tdb": "Julian Date in TDB",
       "rotation_period_hours": "hours (sidereal, +ve = prograde)",
+      "synodic_rotation_period_hours": "hours (relative to the observer)",
       "mean_temperature_k": "K"
     },
-    "notes": "Derived quantities NOT stored: density, surface gravity, escape velocity, circular orbit speed are computed from mass+radius by physics.py so they can never disagree with inputs. Semi-major axis for Moon is around Earth; for dwarf planets/osculating elements see source sheets."
+    "satellite_sources": {
+      "physical": "JPL Planetary Satellite Physical Parameters, https://ssd.jpl.nasa.gov/sats/phys_par/",
+      "orbit": "JPL Planetary Satellite Mean Orbital Parameters, https://ssd.jpl.nasa.gov/sats/elem/"
+    },
+    "notes": "Satellite masses derived from JPL GM divided by CODATA 2022 G include propagated uncertainty from both parameters. Mean radii are volume-equivalent unless an entry notes otherwise. Mean satellite orbits and osculating dwarf-planet orbits are reference parameters, not trajectories. A null mass indicates that no measured value is supplied."
   },
   "entries": [
     {"id": "sun", "name": "Sun", "kind": "star_G2V", "mass_kg": 1.98847e30, "radius_m": 6.9634e8, "mean_temperature_k": 5778, "rotation_period_days": 27.0, "notes": "G2V main-sequence star; 99.86% of solar system mass"},
@@ -23,8 +34,91 @@
     {"id": "saturn", "name": "Saturn", "kind": "planet", "mass_kg": 5.6834e26, "radius_m": 58232000, "semi_major_axis_m": 1.434e12, "orbital_period_days": 10755.7, "rotation_period_hours": 10.656, "mean_temperature_k": 134, "notes": "274 named satellites as of Nov 2026 NSSDC summary (count changes with surveys -- always date-stamp counts)"},
     {"id": "uranus", "name": "Uranus", "kind": "planet", "mass_kg": 8.681e25, "radius_m": 25362000, "semi_major_axis_m": 2.871e12, "orbital_period_days": 30687.15, "rotation_period_hours": -17.24, "mean_temperature_k": 76, "notes": "retrograde, extreme axial tilt 97.8 deg"},
     {"id": "neptune", "name": "Neptune", "kind": "planet", "mass_kg": 1.02413e26, "radius_m": 24622000, "semi_major_axis_m": 4.495e12, "orbital_period_days": 60190.03, "rotation_period_hours": 16.11, "mean_temperature_k": 72},
-    {"id": "moon", "name": "Moon", "kind": "satellite", "mass_kg": 7.3477e22, "radius_m": 1737400, "semi_major_axis_m": 384400000, "orbital_period_days": 27.322, "rotation_period_hours": 655.73, "mean_temperature_k": 250, "notes": "orbit around Earth; tidally locked to Earth"},
+    {"id": "moon", "name": "Moon", "kind": "satellite", "orbit_parent_id": "earth", "mass_kg": 7.3477e22, "radius_m": 1737400, "semi_major_axis_m": 384400000, "orbital_period_days": 27.322, "rotation_period_hours": 655.73, "mean_temperature_k": 250, "notes": "tidally locked to Earth"},
+    {
+      "id": "io", "name": "Io", "kind": "satellite", "orbit_parent_id": "jupiter",
+      "jpl_target_id": 501, "physical_ephemeris": "JUP365", "orbital_ephemeris": "JUP365",
+      "mass_kg": 8.92965e22, "mass_uncertainty_kg": 2.01e18,
+      "gm_m3_s2": 5.95991547e12, "gm_uncertainty_m3_s2": 1.35e6,
+      "radius_m": 1821490, "radius_uncertainty_m": 500,
+      "semi_major_axis_m": 421800000, "orbital_period_days": 1.762732, "orbital_epoch_jd_tdb": 2451545.0
+    },
+    {
+      "id": "europa", "name": "Europa", "kind": "satellite", "orbit_parent_id": "jupiter",
+      "jpl_target_id": 502, "physical_ephemeris": "JUP365", "orbital_ephemeris": "JUP365",
+      "mass_kg": 4.79857e22, "mass_uncertainty_kg": 1.08e18,
+      "gm_m3_s2": 3.20271210e12, "gm_uncertainty_m3_s2": 1.81e6,
+      "radius_m": 1560800, "radius_uncertainty_m": 300,
+      "semi_major_axis_m": 671100000, "orbital_period_days": 3.525463, "orbital_epoch_jd_tdb": 2451545.0
+    },
+    {
+      "id": "ganymede", "name": "Ganymede", "kind": "satellite", "orbit_parent_id": "jupiter",
+      "jpl_target_id": 503, "physical_ephemeris": "JUP365", "orbital_ephemeris": "JUP365",
+      "mass_kg": 1.481479e23, "mass_uncertainty_kg": 3.33e18,
+      "gm_m3_s2": 9.88783275e12, "gm_uncertainty_m3_s2": 2.47e6,
+      "radius_m": 2631200, "radius_uncertainty_m": 1700,
+      "semi_major_axis_m": 1070400000, "orbital_period_days": 7.155588, "orbital_epoch_jd_tdb": 2451545.0
+    },
+    {
+      "id": "callisto", "name": "Callisto", "kind": "satellite", "orbit_parent_id": "jupiter",
+      "jpl_target_id": 504, "physical_ephemeris": "JUP365", "orbital_ephemeris": "JUP365",
+      "mass_kg": 1.075661e23, "mass_uncertainty_kg": 2.42e18,
+      "gm_m3_s2": 7.17928340e12, "gm_uncertainty_m3_s2": 3.24e6,
+      "radius_m": 2410300, "radius_uncertainty_m": 1500,
+      "semi_major_axis_m": 1882700000, "orbital_period_days": 16.690440, "orbital_epoch_jd_tdb": 2451545.0
+    },
+    {
+      "id": "titan", "name": "Titan", "kind": "satellite", "orbit_parent_id": "saturn",
+      "jpl_target_id": 606, "physical_ephemeris": "SAT441", "orbital_ephemeris": "SAT441",
+      "mass_kg": 1.345180e23, "mass_uncertainty_kg": 3.02e18,
+      "gm_m3_s2": 8.97813710e12, "gm_uncertainty_m3_s2": 2.5e5,
+      "radius_m": 2574760, "radius_uncertainty_m": 20,
+      "semi_major_axis_m": 1221900000, "orbital_period_days": 15.945448, "orbital_epoch_jd_tdb": 2451545.0
+    },
+    {
+      "id": "triton", "name": "Triton", "kind": "satellite", "orbit_parent_id": "neptune",
+      "jpl_target_id": 801, "physical_ephemeris": "NEP097", "orbital_ephemeris": "NEP098",
+      "mass_kg": 2.140e22, "mass_uncertainty_kg": 9.2e18,
+      "gm_m3_s2": 1.42850e12, "gm_uncertainty_m3_s2": 6.16e8,
+      "radius_m": 1352600, "radius_uncertainty_m": 2400,
+      "semi_major_axis_m": 354800000, "orbital_period_days": 5.8792, "orbital_epoch_jd_tdb": 2451545.0,
+      "notes": "Retrograde orbit relative to Neptune's equator. Synchronous rotation. https://science.nasa.gov/neptune/moons/triton/"
+    },
     {"id": "pluto", "name": "Pluto", "kind": "dwarf_planet", "mass_kg": 1.303e22, "radius_m": 1188000, "semi_major_axis_m": 5.906e12, "orbital_period_days": 90560, "rotation_period_hours": -153.3, "mean_temperature_k": 44},
-    {"id": "ceres", "name": "Ceres", "kind": "dwarf_planet", "mass_kg": 9.3835e20, "radius_m": 473000, "semi_major_axis_m": 4.139e11, "orbital_period_days": 1681.6, "rotation_period_hours": 9.074, "mean_temperature_k": 168}
+    {"id": "ceres", "name": "Ceres", "kind": "dwarf_planet", "mass_kg": 9.3835e20, "radius_m": 473000, "semi_major_axis_m": 4.139e11, "orbital_period_days": 1681.6, "rotation_period_hours": 9.074, "mean_temperature_k": 168},
+    {
+      "id": "haumea", "name": "Haumea", "kind": "dwarf_planet", "orbit_parent_id": "sun",
+      "mass_kg": 4.006e21, "mass_uncertainty_kg": 4.0e19,
+      "radius_m": 798000, "radius_uncertainty_m": 6000, "ellipsoid_semi_axes_m": [1161000, 852000, 513000],
+      "semi_major_axis_m": 6.442e12, "orbital_period_days": 103210, "orbital_epoch_jd_tdb": 2461200.5,
+      "synodic_rotation_period_hours": 3.9154,
+      "source": {
+        "physical": "Ortiz et al. (2017), https://doi.org/10.1038/nature24051",
+        "orbit": "JPL SBDB solution 132 and LCDB rotation, https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=136108"
+      },
+      "notes": "Mass from satellite dynamics. Volume-equivalent radius and ellipsoid depend on the assumed ring brightness. The formal radius uncertainty applies when the ring contributes negligibly."
+    },
+    {
+      "id": "makemake", "name": "Makemake", "kind": "dwarf_planet", "orbit_parent_id": "sun",
+      "mass_kg": null, "radius_m": 715000,
+      "semi_major_axis_m": 6.817e12, "orbital_period_days": 112360, "orbital_epoch_jd_tdb": 2461200.5,
+      "synodic_rotation_period_hours": 22.8,
+      "source": {
+        "physical": "NASA Science, https://science.nasa.gov/dwarf-planets/makemake/ and Ortiz et al. (2012), https://doi.org/10.1038/nature11597",
+        "orbit": "JPL SBDB solution 130 and LCDB rotation, https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=136472"
+      },
+      "notes": "Radius is half the approximate NASA diameter. Occultation gives different projected axes, so the scalar radius is representative. LCDB marks the rotation period as uncertain because the observations cover less than a full cycle. No measured mass adopted."
+    },
+    {
+      "id": "eris", "name": "Eris", "kind": "dwarf_planet", "orbit_parent_id": "sun",
+      "mass_kg": 1.66e22, "mass_uncertainty_kg": 2e20, "radius_m": 1163000, "radius_uncertainty_m": 6000,
+      "semi_major_axis_m": 1.0163e13, "orbital_period_days": 204520, "orbital_epoch_jd_tdb": 2461200.5,
+      "source": {
+        "mass": "Brown and Schaller (2007), https://doi.org/10.1126/science.1139415",
+        "radius": "Sicardy et al. (2011), https://doi.org/10.1038/nature10550",
+        "orbit": "JPL SBDB solution 103, https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=136199"
+      },
+      "notes": "Mass inferred from Dysnomia's orbit. Radius from stellar occultation."
+    }
   ]
 }

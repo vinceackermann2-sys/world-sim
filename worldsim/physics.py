@@ -12,12 +12,10 @@ from .constants import (
     BOLTZMANN_K,
     C_LIGHT,
     ELEMENTARY_CHARGE,
+    EPSILON_0,
     G_NEWTON,
     PLANCK_H,
 )
-
-EPSILON_0 = 8.854_187_8128e-12  # F/m, derived from measured constants (CODATA 2018 approx)
-
 
 def gravity_force(m1_kg: float, m2_kg: float, r_m: float) -> float:
     """Newtonian gravity |F| = G m1 m2 / r^2.

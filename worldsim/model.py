@@ -1,9 +1,8 @@
 """Hierarchical composition: particles -> atoms -> molecules -> cells -> organisms.
 
 Each level is built from the level below, and derived quantities (charge,
-mass) are computed from constituents rather than stored -- so a carbon atom
-built from 6p/6n/6e cannot silently disagree with its parts. Where naive
-summation is known to be wrong (nuclear binding energy), that is explicit.
+mass) are computed from constituents and any evaluated binding correction.
+The neutral isotope builder uses AME2020/NUBASE2020 atomic masses.
 """
 
 from dataclasses import dataclass, field
@@ -18,10 +17,10 @@ ANTIPARTICLE_PROTON_MASS_U = PROTON_MASS_U  # antiproton mass = proton mass (CPT
 class Atom:
     """An atom (or ion) specified by its constituent counts.
 
-    ``binding_energy_u`` must be supplied from data for accurate masses:
-    the sum of free nucleons/electrons overcounts a real carbon-12 atom by
-    ~0.099 u (the nuclear binding energy, ~92 MeV). Default 0 reproduces
-    the naive sum and is flagged via ``mass_is_naive_sum``.
+    ``binding_energy_u`` is the mass equivalent of the total binding
+    correction. The sum of free nucleons and electrons overcounts the mass
+    of a carbon-12 atom by about 0.099 u. With no correction, the mass is
+    marked as the free-constituent sum.
     """
 
     element_id: str
@@ -30,6 +29,8 @@ class Atom:
     electrons: int
     binding_energy_u: float = 0.0
     antimatter: bool = False  # counts are magnitudes; antimatter flips charge sign (CPT: same masses)
+    isotope_id: str | None = None
+    mass_estimated: bool = False
 
     @property
     def charge_e(self) -> int:
@@ -73,6 +74,31 @@ def build_atom(
     if electrons is None:
         electrons = protons  # neutral atom
     return Atom(element_id, protons, neutrons, electrons, binding_energy_u)
+
+
+def build_isotope_atom(isotopes: Catalog, isotope_id: str, *, antimatter: bool = False) -> Atom:
+    """Use a nuclide's evaluated neutral atomic mass and constituent counts.
+
+    The correction includes nuclear and electronic binding. The neutral
+    antiatom uses the corresponding atom's evaluated mass by CPT symmetry.
+    The record's estimate flag remains available on the resulting Atom.
+    """
+    entry = isotopes.get(isotope_id)
+    protons = entry["Z"]
+    mass_u = entry.get("atomic_mass_u")
+    if protons == 0 or mass_u is None or not entry.get("element"):
+        raise ValueError(f"{isotope_id!r} has no evaluated neutral atom mass")
+    atom = Atom(
+        element_id=entry["element"].lower(),
+        protons=protons,
+        neutrons=entry["N"],
+        electrons=protons,
+        antimatter=antimatter,
+        isotope_id=isotope_id,
+        mass_estimated=bool(entry.get("mass_estimated")),
+    )
+    atom.binding_energy_u = atom.mass_u_naive - mass_u
+    return atom
 
 
 def build_antihydrogen() -> Atom:

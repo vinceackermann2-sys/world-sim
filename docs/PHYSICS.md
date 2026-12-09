@@ -5,12 +5,14 @@ breaks. A law applied outside its domain without a declared approximation is
 a bug. Implemented laws live in `worldsim/physics.py`; this file is the
 specification they must match.
 
-## Constants (CODATA 2018 / SI 2019)
+## Constants (CODATA 2022 / SI 2019)
 
 Exact by SI definition: c = 299792458 m/s, h = 6.62607015e-34 J·s,
 e = 1.602176634e-19 C, k_B = 1.380649e-23 J/K, N_A = 6.02214076e23 /mol.
-Measured: G = 6.67430(15)e-11 m³·kg⁻¹·s⁻² (rel. unc. ~2.2e-5 — the reason
-spacecraft store GM, not M), α = 7.2973525693e-3, m_e, m_p, m_n (CODATA).
+Measured: G = 6.67430(15)e-11 m³·kg⁻¹·s⁻² (relative uncertainty ~2.2e-5),
+α = 7.2973525643e-3, m_e, m_p, m_n. Space dynamics literature often uses
+gravitational parameters GM, which can be estimated directly from trajectories.
+[NIST CODATA 2022](https://physics.nist.gov/cuu/Constants/index.html)
 
 ## Gravity & orbits
 
@@ -22,10 +24,15 @@ spacecraft store GM, not M), α = 7.2973525693e-3, m_e, m_p, m_n (CODATA).
 | Escape velocity | √(2GM/r) = √2·v_circ | point mass | atmosphere/drag, finite burns are engineering, not physics |
 | Schwarzschild radius | r_s = 2GM/c² | GR, static spherical | rotation (Kerr), other masses |
 
-Integrator tiers: analytic two-body (seeding/UI) → Newtonian N-body
-(`World.step_gravity`) → statistical element distributions beyond the
-~5 Myr Lyapunov horizon of the inner solar system. GR correction available
-as post-Newtonian perihelion advance Δϖ = 6πGM/(a(1−e²)c²) per orbit.
+The Newtonian N-body kernel (`World.step_gravity`) uses fixed-step
+velocity Verlet. Each step applies a half velocity kick, a full position
+drift, then a half kick using the new acceleration. Orbital Lab checks the
+drift for overlap between modeled bodies and stops if the lab's speed bound
+is exceeded. A useful timestep resolves the shortest orbital period and
+closest encounters. The lab example uses an analytic circular initial
+condition. The leading post-Newtonian perihelion advance
+Δϖ = 6πGM/(a(1−e²)c²) per orbit is an external benchmark for future
+relativistic work.
 
 ## Electromagnetism & particles
 
@@ -102,7 +109,7 @@ law covers (gait, soil). Parameters live in the catalogs, not in code.
 | Walking (Python scene) | kinematic gait at catalogued 1.4 m/s, acceleration ≤ μ·g (μ = 0.5 turf) | declared approximation (no leg torque/inverse dynamics) |
 | Walking (browser 3D) | planted-foot gait: stance feet stationary on terrain (θ = asin(sinA·(1−2s)) ⇒ zero foot-slip), lateral-sequence footfalls HL→FL→HR→FR, duty 0.72, swing-leg compression 18%, body height/pitch derived from supporting legs, support lost when terrain drops >0.35 m below nominal foot reach on ALL stance legs → ballistic flight with pitch velocity | rigid-leg gait model (no knee joints, no muscle torque, no soft tissue); swing shortening is a declared knee-lift approximation |
 | Fall | ballistic under g = 9.80665 m/s² from the moment terrain drops >0.35 m below feet (leg extension) | law |
-| Landing peak force | W + KE/d_stop, d_stop = leg flex 0.35 m + soil 0.10 m (declared) → 5.46× weight for a 2 m ledge fall | energy-conservation derivation with declared stopping distance |
+| Mean stopping force over distance | W + KE/d_stop, d_stop = leg flex 0.35 m + soil 0.10 m (declared) → 5.46× weight for a 2 m ledge fall | work–energy estimate with declared stopping distance. Peak force requires a force profile. |
 | Electron in E-field | a = qE/m with catalogued q = −e, CODATA m_e → −1.76e14 m/s² at 1000 V/m | law (classical expectation-value trajectory; QM wavefunction underneath) |
 | de Broglie | λ = h/(γ·m·v) | law |
 
