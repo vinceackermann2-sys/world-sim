@@ -10,7 +10,7 @@ endpoint snapshot to our knowledge -- data_available matches the core
 count, and entries carry mp- ids with GGA/GGA+U and r2SCAN stability data.
 
 Sampling (documented, deterministic for a frozen provider order):
-for each element in SAMPLE_ELEMENTS, take the first PAGE_LIMIT structures
+for each element in SAMPLE_ELEMENTS, take the first PER_ELEMENT_CAP structures
 matching: elements HAS "<El>" AND nsites <= 32, in provider order.
 Deduplicate by mp-id across elements. This is a biased convenience
 snapshot (low mp-ids over-represented), NOT a random sample of MP and
@@ -36,7 +36,8 @@ BASE = "https://optimade.materialsproject.org/v1/structures"
 SAMPLE_ELEMENTS = ["H", "Li", "B", "C", "N", "O", "F", "Na", "Mg", "Al", "Si", "P", "S", "Cl",
                    "K", "Ca", "Ti", "Cr", "Mn", "Fe", "Co", "Ni", "Cu", "Zn", "Ga", "Ge",
                    "Ag", "Sn", "I", "W", "Pt", "Au", "Pb"]
-PAGE_LIMIT = 500
+PAGE_LIMIT = 500  # server rejects page_limit=1000 (403, verified)
+PER_ELEMENT_CAP = 1500  # via page_offset pagination (500/page)
 MAX_NSITES = 32
 FIELDS = ("elements,nelements,chemical_formula_descriptive,chemical_formula_reduced,"
           "chemical_formula_hill,nsites,lattice_vectors,cartesian_site_positions,"
@@ -44,14 +45,23 @@ FIELDS = ("elements,nelements,chemical_formula_descriptive,chemical_formula_redu
 
 
 def fetch_page(element):
-    q = urllib.parse.urlencode({
-        "filter": f'elements HAS "{element}" AND nsites <= {MAX_NSITES}',
-        "page_limit": PAGE_LIMIT,
-        "response_fields": FIELDS,
-    })
-    req = urllib.request.Request(f"{BASE}?{q}", headers={"User-Agent": "world-sim/0.9 github"})
-    with urllib.request.urlopen(req, timeout=120) as r:
-        return json.loads(r.read())["data"]
+    """All structures for one element up to PER_ELEMENT_CAP, via page_offset."""
+    out, offset = [], 0
+    while len(out) < PER_ELEMENT_CAP:
+        q = urllib.parse.urlencode({
+            "filter": f'elements HAS "{element}" AND nsites <= {MAX_NSITES}',
+            "page_limit": PAGE_LIMIT,
+            "page_offset": offset,
+            "response_fields": FIELDS,
+        })
+        req = urllib.request.Request(f"{BASE}?{q}", headers={"User-Agent": "world-sim/0.9 github"})
+        with urllib.request.urlopen(req, timeout=180) as r:
+            page = json.loads(r.read())["data"]
+        out.extend(page)
+        if len(page) < PAGE_LIMIT:
+            break
+        offset += PAGE_LIMIT
+    return out[:PER_ELEMENT_CAP]
 
 
 def det3(m):
@@ -174,7 +184,7 @@ def main():
             "endpoint_data_available_reported": 154387,
             "retrieved": "2026-12-09",
             "count": len(entries),
-            "sampling": f"first {PAGE_LIMIT} structures per element in {SAMPLE_ELEMENTS} matching nsites<={MAX_NSITES}, provider order, deduplicated by mp-id (biased convenience snapshot, not random, not complete)",
+            "sampling": f"first {PER_ELEMENT_CAP} structures per element in {SAMPLE_ELEMENTS} matching nsites<={MAX_NSITES} (page_offset pagination, {PAGE_LIMIT}/page), provider order, deduplicated by mp-id (biased convenience snapshot, not random, not complete)",
             "units": {"lattice_vectors_angstrom": "Angstrom", "cartesian_site_positions_angstrom": "Angstrom",
                       "density_g_cm3_derived": "g/cm^3 computed from DFT cell volume + CIAAW masses",
                       "formation_energy_per_atom_eV": "eV/atom (DFT, per-functional keys)",
