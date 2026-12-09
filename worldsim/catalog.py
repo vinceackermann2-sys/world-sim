@@ -30,6 +30,7 @@ CATALOG_NAMES = [
     "cells",
     "organisms",
     "foods",
+    "exoplanets",
 ]
 
 

@@ -33,6 +33,10 @@ docs/RESEARCH.md updated with what was verified and what remains seed.
       with queueing + procedural oak fallback, dropped-rock gravity/bounce physics
       (restitution 0.25 declared; verified 4.71 m/s first impact from 1.2 m drop).
       Still procedural: sweet potato, grass blades, electron/proton symbolism.
+- [x] v0.6: ornamental grass-clump GLB (CC0) instanced ×1400 replaces cone blades
+      (procedural fallback while loading); NASA Exoplanet Archive ingestion —
+      6,476 confirmed planets (pscomppars) into data/exoplanets.json with nulls
+      preserved and detection-bias caveats (tools/ingest_exoplanets.py)
 - [x] Biology research audit: COL >2.2M species, USDA FDC semantics, Chave allometry law + test
 
 ## Phase 1 — Audit & quantity envelope

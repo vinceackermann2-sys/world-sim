@@ -142,7 +142,8 @@ const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
 terrainMesh.receiveShadow = true;
 scene.add(terrainMesh);
 
-{ // 5000 instanced grass blades (deterministic placement, pure terrain fn)
+let grassFallbackMesh = null;
+{ // fallback instanced cones until the real grass-clump GLB loads (then swapped out)
   const blade = new THREE.ConeGeometry(0.045, 0.38, 4);
   blade.translate(0, 0.19, 0);
   const grassMat = new THREE.MeshStandardMaterial({ roughness: 1 });
@@ -164,7 +165,47 @@ scene.add(terrainMesh);
   inst.instanceMatrix.needsUpdate = true;
   if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
   scene.add(inst);
+  grassFallbackMesh = inst;
 }
+
+// Real grass: instanced CC0 ornamental grass clumps (Innerscene), seeded placement.
+async function loadGrassClumps() {
+  const gltf = await gltfLoader.loadAsync('assets/models/grass-clump.glb');
+  const model = gltf.scene;
+  model.updateMatrixWorld(true);
+  const parts = [];
+  model.traverse((o) => { if (o.isMesh) parts.push(o); });
+  if (!parts.length) return;
+  const box = new THREE.Box3().setFromObject(model);
+  const size = box.getSize(new THREE.Vector3());
+  const baseScale = 0.42 / Math.max(size.y, 0.001); // lawn-tuft height ~0.42 m from the 1.2 m ornamental clump
+  const rng = mulberry32(777);
+  const COUNT = 1400;
+  const placements = [];
+  for (let i = 0; i < COUNT; i++) {
+    const x = -70 + rng() * 140, z = -42 + rng() * 84;
+    const sc = baseScale * (0.7 + rng() * 0.7);
+    const m = new THREE.Matrix4().compose(
+      new THREE.Vector3(x, terrainHeight(x) - box.min.y * sc, z),
+      new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rng() * Math.PI * 2, 0)),
+      new THREE.Vector3(sc, sc, sc));
+    placements.push(m);
+  }
+  for (const part of parts) {
+    const inst = new THREE.InstancedMesh(part.geometry, part.material, COUNT);
+    placements.forEach((pm, i) => inst.setMatrixAt(i, pm.clone().multiply(part.matrixWorld)));
+    inst.instanceMatrix.needsUpdate = true;
+    inst.receiveShadow = true;
+    scene.add(inst);
+  }
+  if (grassFallbackMesh) {
+    scene.remove(grassFallbackMesh);
+    grassFallbackMesh.dispose?.();
+    grassFallbackMesh = null;
+  }
+  logEvent('real grass clumps loaded (1400 instanced CC0 clumps)');
+}
+queueMicrotask(() => loadGrassClumps().catch((e) => console.warn('grass clump GLB fallback to cones', e)));
 
 // Higgs field vev visualisation: gold points filling space (toggle)
 const higgsPoints = (() => {

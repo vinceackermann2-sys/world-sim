@@ -66,7 +66,7 @@ the electron's slowed field motion are declared exaggerations in the inspector.
 ```bash
 git clone https://github.com/vinceackermann2-sys/world-sim.git
 cd world-sim
-python -m unittest discover -s tests -v   # 36 tests: CIAAW regimes, atom building, orbits, scenes, fields, assets
+python -m unittest discover -s tests -v   # 39 tests: CIAAW regimes, atom building, orbits, scenes, fields, assets, exoplanets
 python -m worldsim counts                  # catalog sizes + sources
 python -m worldsim describe particles electron   # drag one in, see exactly what it is
 python -m worldsim scene elephant          # elephant on grass: walks, ledge, falls, lands
@@ -99,6 +99,7 @@ Unknown catalog ids raise immediately — nothing is silently invented.
 | particles | 25 types: 6 quarks, 6 leptons, gauge bosons, Higgs, (+ labelled hypothetical graviton), composites incl. π⁰ | **PDG 2024 audited** (W 80.369 GeV, top 172.57 GeV, Higgs 125.20 GeV, neutron τ 878.4 s) |
 | elements | **118/118**, with CIAAW 2024 `saw_kind` (70 single / 14 interval / 34 none) | seed compilation; canonical CIAAW ingestion Phase 1 |
 | bodies | Sun, 8 planets, Moon, Pluto, Ceres (JPL/NSSDC values) | audited vs NSSDC/JPL research |
+| exoplanets | **6,476 confirmed planets** (period, semi-major axis, radius, mass, equilibrium temp, eccentricity, distance, discovery) | NASA Exoplanet Archive pscomppars ingestion 2026-12-09 (`tools/ingest_exoplanets.py`); nulls preserved, detection bias documented |
 | molecules | 10 seed species | computed molar masses; PubChem Phase 2 |
 | materials | 7 seed materials (typical values + ranges) | handbook seed; MP/OQMD Phase 2 |
 | cells | 5 archetypes (animal/plant/bacterial/red blood/neuron) | organelle inventories checked vs cell-biology refs; Cell Ontology parametrization Phase 3 |

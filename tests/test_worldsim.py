@@ -214,7 +214,7 @@ class TestCatalogsAndWorldAdd(unittest.TestCase):
 
     def test_all_catalogs_nonempty(self):
         for name in ["fields", "particles", "elements", "bodies", "molecules", "materials",
-                     "cells", "organisms", "foods"]:
+                     "cells", "organisms", "foods", "exoplanets"]:
             self.assertGreater(len(self.cats[name]), 0, name)
 
     def test_solar_system_bodies_present(self):
@@ -335,6 +335,35 @@ class TestAssets(unittest.TestCase):
         text = p.read_text(encoding="utf-8")
         self.assertIn("CC0", text)
         self.assertIn("african-elephant.glb", text)
+        self.assertIn("grass-clump.glb", text)
+
+    def test_grass_clump_asset_present(self):
+        p = Path(__file__).resolve().parent.parent / "assets" / "models" / "grass-clump.glb"
+        self.assertTrue(p.exists())
+        self.assertEqual(p.read_bytes()[:4], b"glTF")
+        self.assertGreater(p.stat().st_size, 100_000)
+
+
+class TestExoplanets(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.cats = load_catalogs()
+
+    def test_exoplanet_ingestion_count_and_spot_values(self):
+        ex = self.cats["exoplanets"]
+        self.assertGreaterEqual(len(ex), 6000)
+        self.assertEqual(len(ex), ex.meta["count"])
+        ids = [e["id"] for e in ex.entries]
+        self.assertEqual(len(ids), len(set(ids)))  # unique ids
+        f = ex.get("kepler_186_f")
+        self.assertAlmostEqual(f["orbital_period_days"], 129.94, delta=1.0)
+        self.assertAlmostEqual(f["radius_earth"], 1.17, delta=0.1)
+        self.assertEqual(f["discovery_year"], 2014)
+
+    def test_exoplanet_nulls_preserved_not_coerced(self):
+        ex = self.cats["exoplanets"]
+        null_radius = sum(1 for e in ex.entries if e["radius_earth"] is None)
+        self.assertGreater(null_radius, 0)  # unmeasured stays null, never invented
 
 
 if __name__ == "__main__":

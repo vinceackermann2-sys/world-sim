@@ -13,10 +13,11 @@ in docs/RESEARCH.md; this file covers models/textures only.
 | Male lion (7.8 MB, 1.43 m overall) | `assets/models/lion.glb` | Innerscene: https://www.innerscene.com/tools/library/3d-parts/male-lion-ac8abb18 | **CC0 1.0** | Male with mane; real-world scale at load. |
 | Grass ground PBR textures (diffuse + normal, 1k) | `assets/textures/grass_ground/` (~2.2 MB) | Poly Haven: https://polyhaven.com/a/grass_ground | **CC0** | Tiled over the heightfield terrain. |
 
+| Ornamental grass clump (722 KB, 1.2 m nominal) | `assets/models/grass-clump.glb` | Innerscene: https://www.innerscene.com/tools/library/3d-parts/ornamental-grass-clump-feb33ef2 | **CC0 1.0** | Instanced ×1400 at lawn-tuft scale (~0.42 m) over the terrain; cone-blade fallback only while loading/if load fails. |
+
 Procedural (code-generated in `web/main.js`, no external asset): sweet-potato
-plant, electron/proton visualisations (symbolic scale), grass blades
-(instanced cones), and the oak/elephant fallbacks used only if a GLB fails
-to load. (Poly Haven's own tree GLBs were rejected: the 1k bundle references
+plant, electron/proton visualisations (symbolic scale), and the oak/elephant
+fallbacks used only if a GLB fails to load. (Poly Haven's own tree GLBs were rejected: the 1k bundle references
 a ~60 MB geometry bin; the Innerscene oak above is 5.9 MB.)
 
 Asset pipeline rule: every future model needs (1) a license permitting
