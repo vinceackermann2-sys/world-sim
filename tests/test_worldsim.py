@@ -546,5 +546,35 @@ class TestSpeciesSkeleton(unittest.TestCase):
         self.assertTrue(by_canonical["Homo sapiens"]["seed_match"])
 
 
+class TestSpeciesFull(unittest.TestCase):
+    def test_meta_counts_and_file_sizes(self):
+        import json as _json
+        root = Path(__file__).resolve().parent.parent
+        meta = _json.loads((root / "data" / "species-full.meta.json").read_text(encoding="utf-8"))
+        self.assertEqual(meta["source_rows_total"], 7746724)
+        self.assertEqual(meta["accepted_rows"], 4152023)
+        self.assertEqual(meta["accepted_by_rank"]["SPECIES"], 2614593)
+        self.assertEqual(sum(f["rows"] for f in meta["files"]), meta["accepted_rows"])
+        for f in meta["files"]:
+            p = root / f["path"]
+            self.assertTrue(p.exists(), f["path"])
+            self.assertLess(p.stat().st_size, 100_000_000)  # GitHub per-file limit
+
+    def test_homo_sapiens_resolved_in_animalia_file(self):
+        import lzma
+        root = Path(__file__).resolve().parent.parent
+        found = None
+        with lzma.open(root / "data" / "species-full" / "animalia.tsv.xz", "rt", encoding="utf-8") as fh:
+            header = fh.readline().rstrip("\n").split("\t")
+            for line in fh:
+                if "\tHomo sapiens\t" in line:
+                    found = dict(zip(header, line.rstrip("\n").split("\t")))
+                    break
+        self.assertIsNotNone(found)
+        self.assertEqual(found["family"], "Hominidae")
+        self.assertEqual(found["genus"], "Homo")
+        self.assertEqual(found["rank"], "SPECIES")
+
+
 if __name__ == "__main__":
     unittest.main()

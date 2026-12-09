@@ -71,6 +71,9 @@ docs/RESEARCH.md updated with what was verified and what remains seed.
 - [x] v1.2 GBIF skeleton sample: 2,691 accepted species via seeded per-kingdom
       tree-walk over /species/{key}/children (GBIF search deep offsets capped and
       kingdomKey filtering ignored -- both verified; descendant-weighted branches)
+- [x] v1.4 GBIF full backbone: streamed simple.txt.gz (488 MB, 7,746,724 rows) ->
+      4,152,023 ACCEPTED taxa (2,614,593 SPECIES) as per-kingdom TSV.xz
+      (tools/ingest_species_full.py; single-file xz was 103 MB > GitHub limit)
 - Species: Catalogue of Life (>2.2M accepted extant species, CC BY 4.0; COL XR monthly)
   / GBIF Backbone (legacy frozen 2023 — pin versions, never hardcode taxon keys)
   ingestion into a long-form TraitObservation store; ~8.7M estimated eukaryotes

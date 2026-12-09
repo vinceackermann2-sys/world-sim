@@ -1,0 +1,104 @@
+{
+ "name": "species-full",
+ "level": 6,
+ "source": "GBIF Backbone simple.txt.gz (legacy backbone archive, Last-Modified 2023-08-28), pinned URL in tools/ingest_species_full.py",
+ "source_url": "https://hosted-datasets.gbif.org/datasets/backbone/current/simple.txt.gz",
+ "retrieved": "2026-12-09",
+ "source_bytes": 488591022,
+ "source_rows_total": 7746724,
+ "accepted_rows": 4152023,
+ "files": [
+  {
+   "path": "data/species-full/animalia.tsv.xz",
+   "kingdom": "Animalia",
+   "rows": 2810898,
+   "bytes": 68706724
+  },
+  {
+   "path": "data/species-full/viruses.tsv.xz",
+   "kingdom": "Viruses",
+   "rows": 19250,
+   "bytes": 288552
+  },
+  {
+   "path": "data/species-full/plantae.tsv.xz",
+   "kingdom": "Plantae",
+   "rows": 612562,
+   "bytes": 16376832
+  },
+  {
+   "path": "data/species-full/fungi.tsv.xz",
+   "kingdom": "Fungi",
+   "rows": 477540,
+   "bytes": 8250904
+  },
+  {
+   "path": "data/species-full/chromista.tsv.xz",
+   "kingdom": "Chromista",
+   "rows": 153563,
+   "bytes": 4063132
+  },
+  {
+   "path": "data/species-full/protozoa.tsv.xz",
+   "kingdom": "Protozoa",
+   "rows": 6487,
+   "bytes": 190948
+  },
+  {
+   "path": "data/species-full/incertae_sedis.tsv.xz",
+   "kingdom": "incertae sedis",
+   "rows": 2965,
+   "bytes": 58028
+  },
+  {
+   "path": "data/species-full/bacteria.tsv.xz",
+   "kingdom": "Bacteria",
+   "rows": 64452,
+   "bytes": 1405308
+  },
+  {
+   "path": "data/species-full/archaea.tsv.xz",
+   "kingdom": "Archaea",
+   "rows": 4306,
+   "bytes": 84076
+  }
+ ],
+ "accepted_by_rank": {
+  "SPECIES": 2614593,
+  "UNRANKED": 964813,
+  "GENUS": 268274,
+  "SUBSPECIES": 193922,
+  "VARIETY": 68948,
+  "FAMILY": 27016,
+  "FORM": 10652,
+  "ORDER": 2791,
+  "CLASS": 749,
+  "PHYLUM": 257,
+  "KINGDOM": 8
+ },
+ "columns": [
+  "id",
+  "parent_id",
+  "scientific_name",
+  "canonical_name",
+  "authorship",
+  "rank",
+  "kingdom",
+  "phylum",
+  "class",
+  "order",
+  "family",
+  "genus",
+  "specific_epithet",
+  "infra_specific_epithet",
+  "kingdom_fk",
+  "phylum_fk",
+  "class_fk",
+  "order_fk",
+  "family_fk",
+  "genus_fk",
+  "species_fk",
+  "constituent_key"
+ ],
+ "notes": "ACCEPTED taxa only (all ranks) from the full backbone simple file; synonyms/doubtful/provisional records remain in the pinned source. Higher-taxon name columns resolved from FK maps built in the same streaming pass (FK columns always exact). Nulls are empty strings (Postgres \\N). Constituent dataset licenses are mixed (CC0/CC-BY/CC-BY-NC); constituent_key preserved per row, no single license asserted. The 2,691-entry sampled skeleton remains in data/species-skeleton.json for API-sized use."
+}

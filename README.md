@@ -66,7 +66,7 @@ the electron's slowed field motion are declared exaggerations in the inspector.
 ```bash
 git clone https://github.com/vinceackermann2-sys/world-sim.git
 cd world-sim
-python -m unittest discover -s tests -v   # 54 tests: CIAAW regimes, atom building, orbits, scenes, fields, assets, exoplanets, isotopes, foods, materials phases, compounds, species
+python -m unittest discover -s tests -v   # 56 tests: CIAAW regimes, atom building, orbits, scenes, fields, assets, exoplanets, isotopes, foods, materials phases, compounds, species
 python -m worldsim counts                  # catalog sizes + sources
 python -m worldsim describe particles electron   # drag one in, see exactly what it is
 python -m worldsim scene elephant          # elephant on grass: walks, ledge, falls, lands
@@ -107,7 +107,8 @@ Unknown catalog ids raise immediately — nothing is silently invented.
 | materials-phases | **1,406 DFT crystal phases** (formula, lattice, sites, derived density, formation energies per functional) | Materials Project OPTIMADE snapshot 2026-12-09 (`tools/ingest_materials_phases.py`), CC BY 4.0 tagged |
 | cells | 5 archetypes (animal/plant/bacterial/red blood/neuron) | organelle inventories checked vs cell-biology refs; Cell Ontology parametrization Phase 3 |
 | organisms | 10 seed examples (human, oak, sweet potato plant, mouse, E. coli, yeast, elephant, horse, giraffe, lion) | seed properties; traits via TraitObservation store Phase 3 |
-| species-skeleton | **2,691 accepted species** across 7 kingdoms (names/classification/GBIF keys) | GBIF Backbone tree-walk sample 2026-12-09 (`tools/ingest_species_skeleton.py`); full backbone later |
+| species-skeleton | **2,691 accepted species** across 7 kingdoms (names/classification/GBIF keys) | GBIF Backbone tree-walk sample 2026-12-09 (`tools/ingest_species_skeleton.py`) |
+| species-full | **4,152,023 accepted taxa** (2,614,593 at SPECIES rank) per-kingdom TSV.xz, full classification resolved | GBIF Backbone simple.txt.gz streamed full pass 2026-12-09 (`tools/ingest_species_full.py`); meta in `data/species-full.meta.json` |
 | foods | **424 Foundation Foods** (22,292 nutrient records per 100 g w/ derivation codes, data_points, min/max/median) | USDA FDC bulk CSV 2026-10-29 pinned ingestion (`tools/ingest_foods.py`) |
 | foods-sr-legacy | **7,793 SR Legacy foods** (slim core-nutrient snapshot w/ derivation codes; full 644k records in pinned source) | USDA FDC SR Legacy 2018-04 frozen bulk (`tools/ingest_foods_sr_legacy.py`) |
 
