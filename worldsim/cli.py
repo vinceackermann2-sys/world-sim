@@ -4,8 +4,7 @@ import argparse
 import json
 import sys
 
-from .catalog import load_catalogs
-from .world import World
+from .catalog import CATALOG_NAMES, catalog_summary, load_catalog
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -19,9 +18,9 @@ def main(argv: list[str] | None = None) -> int:
     p_info.add_argument("catalog")
     p_info.add_argument("entry_id")
 
-    p_counts = sub.add_parser("counts", help="entry counts per catalog")
+    sub.add_parser("counts", help="entry counts per catalog")
 
-    p_demo = sub.add_parser("demo", help="run the cross-scale demo")
+    sub.add_parser("demo", help="run the cross-scale demo")
 
     p_describe = sub.add_parser("describe", help="inspect one catalogued thing (values + derived quantities)")
     p_describe.add_argument("catalog")
@@ -31,29 +30,28 @@ def main(argv: list[str] | None = None) -> int:
     p_scene.add_argument("scene", choices=["elephant", "electron"])
 
     args = parser.parse_args(argv)
-    catalogs = load_catalogs()
-
     if args.command == "list":
-        cat = catalogs[args.catalog]
+        cat = load_catalog(args.catalog)
         for e in cat.entries:
             print(f"{e['id']:<24} {e.get('name', '')}")
         return 0
     if args.command == "info":
-        print(json.dumps(catalogs[args.catalog].get(args.entry_id), indent=2))
+        print(json.dumps(load_catalog(args.catalog).get(args.entry_id), indent=2))
         return 0
     if args.command == "counts":
-        for name, cat in catalogs.items():
-            print(f"{name:<12} {len(cat)}  ({cat.meta.get('source', 'no source recorded')})")
+        for name in CATALOG_NAMES:
+            meta, count = catalog_summary(name)
+            print(f"{name:<12} {count}  ({meta.get('source', 'no source recorded')})")
         return 0
     if args.command == "describe":
         from .scene import describe_entry
 
-        print(json.dumps(describe_entry(catalogs, args.catalog, args.entry_id), indent=2))
+        print(json.dumps(describe_entry({args.catalog: load_catalog(args.catalog)}, args.catalog, args.entry_id), indent=2))
         return 0
     if args.command == "scene":
         from .scene import run_electron_field_demo, run_elephant_ledge_demo
 
-        report = run_elephant_ledge_demo(catalogs) if args.scene == "elephant" else run_electron_field_demo(catalogs)
+        report = run_elephant_ledge_demo() if args.scene == "elephant" else run_electron_field_demo()
         print(json.dumps(report, indent=2))
         return 0
     if args.command == "demo":

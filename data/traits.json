@@ -4,9 +4,9 @@
   "level": 6,
   "source": "EltonTraits 1.0 (Wilman et al. 2014, Ecology 95:2027; Ecological Archives E095-178) MamFuncDat.txt + BirdFuncDat.txt, retrieved 2026-12-09. See tools/ingest_traits_elton.py.",
   "retrieved": "2026-12-09",
-  "count": 15398,
+  "count": 15393,
   "trait_observations": 122643,
-  "gbif_matched": 13666,
+  "gbif_matched": 13661,
   "units": {
    "body_mass": "g (as published)",
    "diet_percent": "% of diet (only >0 recorded; omission = 0 in source)"
@@ -347161,42 +347161,6 @@
      "source_ref": "Ref_117"
     }
    ]
-  },
-  {
-   "id": "",
-   "scientific_name": "",
-   "common_name": null,
-   "family": "",
-   "source_dataset": "elton_traits_mammal",
-   "source_ids": {
-    "MSW3_ID": ""
-   },
-   "gbif_key": "10618694",
-   "traits": []
-  },
-  {
-   "id": "_2",
-   "scientific_name": "",
-   "common_name": null,
-   "family": "",
-   "source_dataset": "elton_traits_mammal",
-   "source_ids": {
-    "MSW3_ID": ""
-   },
-   "gbif_key": "10618694",
-   "traits": []
-  },
-  {
-   "id": "_3",
-   "scientific_name": "",
-   "common_name": null,
-   "family": "",
-   "source_dataset": "elton_traits_mammal",
-   "source_ids": {
-    "MSW3_ID": ""
-   },
-   "gbif_key": "10618694",
-   "traits": []
   },
   {
    "id": "struthio_camelus",
@@ -1068652,32 +1068616,6 @@
      "source_ref": "GenAvg"
     }
    ]
-  },
-  {
-   "id": "_4",
-   "scientific_name": "",
-   "common_name": "",
-   "family": "",
-   "source_dataset": "elton_traits_bird",
-   "source_ids": {
-    "SpecID": "",
-    "IOCOrder": ""
-   },
-   "gbif_key": "10618694",
-   "traits": []
-  },
-  {
-   "id": "_5",
-   "scientific_name": "",
-   "common_name": "",
-   "family": "",
-   "source_dataset": "elton_traits_bird",
-   "source_ids": {
-    "SpecID": "",
-    "IOCOrder": ""
-   },
-   "gbif_key": "10618694",
-   "traits": []
   }
  ]
 }

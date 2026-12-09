@@ -147,6 +147,10 @@ def main():
         for r in csv.DictReader(io.StringIO(text), delimiter="\t"):
             parsed, _ = (parse_mammal(r) if kind == "mammal" else parse_bird(r))
             name = parsed["scientific_name"]
+            if not name or not name.strip():
+                if parsed["traits"]:
+                    raise ValueError(f"EltonTraits {kind} row has traits without a scientific name")
+                continue  # The source contains empty trailing rows.
             entries.append({
                 "id": slug(name, used),
                 "scientific_name": name,

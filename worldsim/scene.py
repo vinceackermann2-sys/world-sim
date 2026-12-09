@@ -16,10 +16,9 @@ Declared approximations (registered in docs/PHYSICS.md, never hidden):
 elephant locomotion while supported is kinematic gait at the catalogued
 walking speed (friction-limited acceleration); the body is a point at hip
 height (no rotational/torque dynamics, no soft-tissue injury model);
-soil is a linear compression spring; electron motion is classical
-(semi-implicit integration) — true electron behaviour is a wavefunction,
-so positions are expectation values, and velocities are kept non-relativistic
-in the demo regime. Air drag on the elephant is negligible at these speeds
+soil is a linear compression spring. The electron demo uses a classical
+constant-acceleration trajectory with a speed limit. It does not model
+the quantum wavefunction. Air drag on the elephant is negligible at these speeds
 and omitted; on the electron it is physically absent in vacuum.
 """
 
@@ -177,7 +176,8 @@ class ElephantScene:
                     "peak_force_multiple_of_weight": round(peak_force / el.weight_n, 2),
                     "peak_ground_pressure_kpa": round(peak_pressure / 1000.0, 1),
                     "soil_sink_m": round(sink_m, 3),
-                    "note": "peak force = weight + KE/(stopping distance); leg flex 0.35 m + soil 0.10 m (declared)",
+                    "mean_stopping_force_n": round(peak_force, 1),
+                    "note": "mean normal force over the assumed stopping distance = weight + KE/d; legacy peak fields report the same estimate",
                 })
                 el.crouch_m = sink_m
                 el.y = ground_y + el.hip_height_m - el.crouch_m
@@ -205,6 +205,7 @@ class ElephantScene:
             "distance_walked_m": round(el.distance_walked_m, 3),
             "max_impact_speed_m_s": round(el.max_impact_speed_m_s, 3),
             "max_peak_force_n": round(el.max_peak_force_n, 1),
+            "max_mean_stopping_force_n": round(el.max_peak_force_n, 1),
             "events": el.events,
             "time_s": round(self.time_s, 3),
         }
@@ -212,7 +213,9 @@ class ElephantScene:
 
 def run_elephant_ledge_demo(catalogs: dict[str, Catalog] | None = None, seconds: float = 30.0, dt: float = 0.02) -> dict:
     """Grass plateau (2 m) ending in a ledge over a grass pit; elephant walks right."""
-    catalogs = catalogs or load_catalogs()
+    if not math.isfinite(dt) or dt <= 0 or not math.isfinite(seconds) or seconds < 0:
+        raise ValueError("use a positive finite timestep and a nonnegative finite duration")
+    catalogs = catalogs or load_catalogs(("organisms", "materials"))
     terrain = Terrain([
         (-20.0, 10.0, 2.0, "grassland_turf"),
         (10.0, 40.0, 0.0, "grassland_turf"),
@@ -253,33 +256,39 @@ def run_electron_field_demo(catalogs: dict[str, Catalog] | None = None,
 
     q = -e, so acceleration is opposite the field: a = -e*E/m (real constants).
     (At 1000 V/m an electron crosses a 10 cm gap in ~24 ns, hence the short
-    window.) Non-relativistic regime by construction (v << c); plate hit recorded.
+    window.) The constant-acceleration solution stops at first plate contact.
+    The dt parameter is retained for compatibility with callers of the old
+    integrator. The analytic solution does not depend on the timestep.
     """
-    catalogs = catalogs or load_catalogs()
+    if not math.isfinite(dt) or dt <= 0 or not math.isfinite(seconds) or seconds < 0:
+        raise ValueError("use a positive finite timestep and a nonnegative finite duration")
+    if not math.isfinite(electric_field_v_m):
+        raise ValueError("electric field must be finite")
+    catalogs = catalogs or load_catalogs(("particles",))
     entry = catalogs["particles"].get("electron")
     charge = float(entry["charge_e"]) * ELEMENTARY_CHARGE
     mass = ELECTRON_MASS_KG
     accel_y = charge * electric_field_v_m / mass  # negative: electron accelerates against E
+    if not math.isfinite(accel_y):
+        raise ValueError("field exceeds the model's numeric range")
     st = ElectronState()
-    steps = int(seconds / dt)
-    for _ in range(steps):
-        st.vy += accel_y * dt
-        st.y += st.vy * dt
-        st.x += st.vx * dt
-        if abs(st.y) >= st.plate_half_gap_m:
-            st.hit_plate = True
-            break
-    speed = math.hypot(st.vx, st.vy)
-    analytic_y = 0.5 * accel_y * seconds**2 if not st.hit_plate else None
+    contact_s = math.sqrt(2 * st.plate_half_gap_m / abs(accel_y)) if accel_y else math.inf
+    elapsed_s = min(seconds, contact_s)
+    speed = abs(accel_y) * elapsed_s
+    if speed >= 0.05 * C_LIGHT:
+        raise ValueError("electron exceeds the classical model limit of 5% of light speed")
+    hit_plate = seconds >= contact_s
+    y = math.copysign(st.plate_half_gap_m, accel_y) if hit_plate else 0.5 * accel_y * elapsed_s * elapsed_s
     return {
         "entity": "electron",
         "catalog": describe_entry(catalogs, "particles", "electron"),
         "electric_field_v_m": electric_field_v_m,
         "acceleration_m_s2": accel_y,
         "final_speed_m_s": speed,
-        "final_position_m": [st.x, st.y],
-        "analytic_position_y_m": analytic_y,
-        "hit_plate": st.hit_plate,
+        "final_position_m": [0.0, y],
+        "analytic_position_y_m": y if not hit_plate else None,
+        "elapsed_s": elapsed_s,
+        "hit_plate": hit_plate,
         "de_broglie_wavelength_m": de_broglie_wavelength_m(speed) if speed > 0 else None,
         "note": "classical trajectory = expectation value; a real electron is a wavefunction (quantum regime).",
     }

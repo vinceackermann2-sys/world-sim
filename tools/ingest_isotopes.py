@@ -29,7 +29,8 @@ UC2_KEV = 931494.10242  # atomic mass unit in keV/c^2 (CODATA approx, for derive
 ELEMENTS = {e["symbol"] for e in json.loads(
     (Path(__file__).resolve().parent.parent / "data" / "elements.json").read_text())["entries"]} | {"n"}
 YEAR_S = 365.25 * 86400
-HL_UNITS = {"ps": 1e-12, "ns": 1e-9, "us": 1e-6, "µs": 1e-6, "ms": 1e-3, "s": 1.0,
+HL_UNITS = {"ys": 1e-24, "zs": 1e-21, "as": 1e-18, "fs": 1e-15, "ps": 1e-12,
+            "ns": 1e-9, "us": 1e-6, "µs": 1e-6, "ms": 1e-3, "s": 1.0,
             "m": 60.0, "h": 3600.0, "d": 86400.0, "y": YEAR_S, "ky": 1e3 * YEAR_S,
             "My": 1e6 * YEAR_S, "Gy": 1e9 * YEAR_S, "Ty": 1e12 * YEAR_S,
             "Py": 1e15 * YEAR_S, "Ey": 1e18 * YEAR_S, "Zy": 1e21 * YEAR_S,
@@ -145,6 +146,10 @@ def parse_nubase(text):
             m = re.search(r"([0-9]*\.?[0-9]+(?:[eE][+-]?[0-9]+)?)", clean)
             if m and unit in HL_UNITS:
                 hl_s = float(m.group(1)) * HL_UNITS[unit]
+        limit = {}
+        if hl_s is not None and t_raw.startswith(("<", ">")):
+            limit = {"half_life_limit_s": hl_s, "half_life_bound": "upper" if t_raw[0] == "<" else "lower"}
+            hl_s = None
         kinds = {"0": "ground_state", "1": "isomer", "2": "isomer", "3": "level",
                  "4": "level", "5": "resonance", "8": "ias", "9": "ias"}
         kind = kinds.get(i_digit, "isomer" if s_flag in "mnpqrxij" else "ground_state")
@@ -157,6 +162,7 @@ def parse_nubase(text):
             "mass_excess_kev": mass_exc, "mass_estimated": est_me,
             "excitation_kev": exc,
             "half_life_s": hl_s, "half_life_raw": (f"{t_raw} {unit}".strip() or None),
+            **limit,
             "half_life_estimated": hl_est,
             "observationally_stable": stable,
             "particle_unstable": p_unstable,
@@ -204,6 +210,7 @@ def main():
             "binding_per_nucleon_mev": binding,
             "excitation_energy_kev": e["excitation_kev"],
             "half_life_s": e["half_life_s"], "half_life_raw": e["half_life_raw"],
+            **{key: e[key] for key in ("half_life_limit_s", "half_life_bound") if key in e},
             "half_life_estimated": e["half_life_estimated"],
             "observationally_stable": e["observationally_stable"],
             "particle_unstable": e["particle_unstable"],
@@ -236,6 +243,7 @@ def main():
             "count": len(out), "ground_states": len(gs), "observationally_stable_ground_states": len(stable_gs),
             "units": {"atomic_mass_u": "u", "mass_excess_kev": "keV",
                       "binding_per_nucleon_mev": "MeV", "half_life_s": "seconds (y = 365.25 d)",
+                      "half_life_limit_s": "seconds (y = 365.25 d)",
                       "excitation_energy_kev": "keV", "isotopic_abundance_percent": "% (normal terrestrial)"},
             "notes": "'#' estimated-from-systematics values flagged via mass_estimated/half_life_estimated. Stable nuclides have half_life_s null (never 0). Atomic mass for non-ground-states derived from mass excess and flagged atomic_mass_derived. Decay-mode intensities are % branching as published in NUBASE (missing token => limit/qualitative). NUBASE2020 flags 253 ground states 'stbl' (incl. 124Xe/126Xe, whose double-beta decays were measured later; commonly cited observationally-stable count is 251) -- the flag is preserved faithfully.",
         },

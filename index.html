@@ -17,15 +17,25 @@
   button:hover { background:#2a74c9; }
   button.secondary { background:#33465c; }
   #palette { left:10px; top:64px; width:210px; padding:10px; z-index:5; max-height:calc(100vh - 150px); overflow-y:auto; }
-  #catSelect, #catSearch { width:100%; margin:3px 0; padding:5px; border-radius:6px; border:1px solid rgba(255,255,255,.2); background:#16232f; color:#e8f0f7; font-size:12px; }
+  #catSelect, #catSearch { box-sizing:border-box; width:100%; margin:3px 0; padding:5px; border-radius:6px; border:1px solid rgba(255,255,255,.2); background:#16232f; color:#e8f0f7; font-size:12px; }
   #catResults button { display:block; width:100%; text-align:left; margin:4px 0; background:#22364a; font-size:11.5px; padding:5px 7px; }
+  #catResults button[aria-pressed="true"] { outline:2px solid #f5b942; }
+  .status { color:#b9d1e5; font-size:11px; padding-top:5px; }
+  .status:empty { padding:0; }
+  .recipe-panel { margin-top:10px; font-size:12px; }
+  .recipe-panel summary { cursor:pointer; padding-bottom:4px; }
+  .recipe-panel textarea { box-sizing:border-box; width:100%; margin-top:4px; background:#16232f; color:inherit; border:1px solid #536a82; }
+  .recipe-actions { display:flex; flex-wrap:wrap; gap:4px; }
+  .visual-controls { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .visual-controls input[type="number"] { width:56px; }
+  .visual-controls input[type="color"] { width:32px; }
   #palette h3 { margin:2px 0 8px; font-size:12px; text-transform:uppercase; letter-spacing:.8px; color:#9fc0dd; }
   .pal-item { border:1px solid rgba(255,255,255,.12); border-radius:8px; padding:7px 9px; margin-bottom:7px; cursor:pointer; background:rgba(255,255,255,.04); }
   .pal-item:hover { background:rgba(255,255,255,.12); }
   .pal-item.active { outline:2px solid #f5b942; }
   .pal-item .nm { font-weight:650; font-size:13px; }
   .pal-item .ds { font-size:11px; color:#a9c2d8; line-height:1.35; }
-  #inspector { right:10px; top:64px; width:300px; max-height:calc(100vh - 140px); overflow:auto; padding:12px 14px; z-index:5; }
+  #inspector { box-sizing:border-box; right:10px; top:64px; width:330px; max-height:calc(100dvh - 252px); overflow:auto; padding:12px 14px; z-index:5; }
   #inspector h3 { margin:0 0 2px; font-size:16px; }
   #inspector .kind { font-size:11px; color:#8fb8dd; margin-bottom:8px; }
   #inspector dl { margin:0; font-size:12.5px; }
@@ -39,6 +49,15 @@
   #eventlog { right:10px; bottom:10px; width:300px; max-height:150px; overflow:auto; padding:8px 12px; font-size:12px; font-family:ui-monospace, Consolas, monospace; z-index:5; }
   label.chk { font-size:12px; display:flex; gap:5px; align-items:center; cursor:pointer; }
   a { color:#9fd0ff; }
+  @media (max-width: 760px) {
+    #topbar { left:8px; right:8px; transform:none; flex-wrap:wrap; gap:5px; padding:6px; }
+    #topbar .sub, #hint { display:none; }
+    #palette, #inspector { box-sizing:border-box; top:118px; width:45vw; padding:8px;
+      max-height:min(42dvh, calc(80dvh - 138px)); overflow-wrap:anywhere; }
+    #palette { left:8px; }
+    #inspector, #eventlog { right:8px; }
+    #eventlog { box-sizing:border-box; width:45vw; max-height:min(20dvh, 102px); }
+  }
 </style>
 <script type="importmap">
 { "imports": {
@@ -71,21 +90,61 @@
   <div class="pal-item" draggable="true" data-type="banana"><div class="nm">🍌 Banana</div><div class="ds">real CC0 model · raw banana</div></div>
   <div class="pal-item" draggable="true" data-type="stone"><div class="nm">🪨 Stone</div><div class="ds">real CC0 model · natural stone</div></div>
   <div style="border-top:1px solid rgba(255,255,255,.15); margin-top:8px; padding-top:8px;">
-    <div style="font-size:11px; color:#9fc0dd; margin-bottom:4px;">SPAWN ANYTHING — catalog search</div>
+    <label for="catSelect">Catalog</label>
     <select id="catSelect">
-      <option value="isotopes">Isotopes (5,823)</option>
-      <option value="elements">Elements (118)</option>
-      <option value="compounds">Compounds (249,758)</option>
-      <option value="exoplanets">Exoplanets (6,476)</option>
-      <option value="species-skeleton">Species sample (2,691)</option>
-      <option value="materials-phases">Crystal phases (154,387)</option>
-      <option value="materials">Materials (metals/woods/plastics)</option>
-      <option value="cells">Cells (incl. neurons/blood)</option>
-      <option value="proteins">Proteins</option>
+      <optgroup label="0 · Fields">
+        <option value="fields">Fields</option>
+      </optgroup>
+      <optgroup label="1 · Particles">
+        <option value="particles">Particles and antiparticles</option>
+      </optgroup>
+      <optgroup label="2 · Atoms and nuclei">
+        <option value="elements">Elements</option>
+        <option value="isotopes">Nuclides</option>
+      </optgroup>
+      <optgroup label="3 · Molecules and compounds">
+        <option value="molecules">Seed molecules</option>
+        <option value="compounds">PubChem compounds</option>
+      </optgroup>
+      <optgroup label="4 · Materials">
+        <option value="materials">Materials</option>
+        <option value="materials-phases">Crystal phases</option>
+      </optgroup>
+      <optgroup label="5 · Cells and proteins">
+        <option value="cells">Cell archetypes</option>
+        <option value="cell-types">Cell type ontology</option>
+        <option value="proteins">Proteins</option>
+      </optgroup>
+      <optgroup label="6 · Organisms and foods">
+        <option value="organisms">Organisms</option>
+        <option value="species-full">GBIF taxonomy</option>
+        <option value="species-skeleton">GBIF species sample</option>
+        <option value="foods">Foundation Foods</option>
+        <option value="foods-sr-legacy">SR Legacy foods</option>
+        <option value="traits">EltonTraits</option>
+        <option value="traits-pantheria">PanTHERIA traits</option>
+        <option value="traits-baad">BAAD tree traits</option>
+        <option value="traits-try">TRY plant traits</option>
+      </optgroup>
+      <optgroup label="7–8 · Planets and stars">
+        <option value="bodies">Solar System</option>
+        <option value="exoplanets">Exoplanets</option>
+      </optgroup>
     </select>
-    <input id="catSearch" placeholder="e.g. 56fe, cid_962, Kepler, Homo">
+    <input id="catSearch" aria-label="Search terms" placeholder="Name, formula, or catalog ID" maxlength="160">
     <button id="catGo" style="width:100%;">Search catalog</button>
+    <div id="catStatus" class="status" role="status"></div>
     <div id="catResults"></div>
+    <details class="recipe-panel">
+      <summary>Scene recipe</summary>
+      <label for="recipeText">JSON from an agent or this scene</label>
+      <textarea id="recipeText" rows="6" spellcheck="false"></textarea>
+      <div class="recipe-actions">
+        <button id="recipeApply">Add to scene</button>
+        <button id="recipeExport" class="secondary">Export to text</button>
+      </div>
+      <div id="recipeStatus" class="status" role="status"></div>
+    </details>
   </div>
   <div class="pal-item" draggable="true" data-type="pig"><div class="nm">🐖 Pig</div><div class="ds">real CC0 model</div></div>
   <div class="pal-item" draggable="true" data-type="cat"><div class="nm">🐱 Cat</div><div class="ds">real CC0 model</div></div>
@@ -109,24 +168,23 @@
   <div class="pal-item" draggable="true" data-type="carrot"><div class="nm">🥕 Carrot</div><div class="ds">real CC0 model · raw food</div></div>
   <div class="pal-item" draggable="true" data-type="tomato"><div class="nm">🍅 Tomato</div><div class="ds">real CC0 model · raw food</div></div>
   <div class="pal-item" draggable="true" data-type="pumpkin"><div class="nm">🎃 Pumpkin</div><div class="ds">real CC0 model · raw food</div></div>
-  <div class="pal-item" draggable="true" data-type="bread"><div class="nm">🍞 Bread</div><div class="ds">real CC0 model · loaf</div></div>
-  <div class="pal-item" draggable="true" data-type="cheese"><div class="nm">🧀 Cheese board</div><div class="ds">real CC0 model</div></div>
   <div class="pal-item" draggable="true" data-type="egg"><div class="nm">🥚 Egg</div><div class="ds">real CC0 model · brown egg</div></div>
   <div class="pal-item" draggable="true" data-type="electron"><div class="nm">⚡ Electron</div><div class="ds">−1e · 0.511 MeV/c² · try the E-field toggle</div></div>
   <div class="pal-item" draggable="true" data-type="proton"><div class="nm">🔴 Proton (uud)</div><div class="ds">quarks visible inside · +1e</div></div>
   <div class="pal-item" draggable="true" data-type="oak"><div class="nm">🌳 Oak tree</div><div class="ds">Quercus robur</div></div>
-  <div class="pal-item" draggable="true" data-type="sweet_potato"><div class="nm">🍠 Sweet potato plant</div><div class="ds">base food Ipomoea batatas (raw)</div></div>
+  <div class="pal-item" draggable="true" data-type="sweet_potato"><div class="nm">🍠 Sweet potato</div><div class="ds">base food Ipomoea batatas (raw)</div></div>
   <div class="pal-item" draggable="true" data-type="rock"><div class="nm">🪨 Granite rock</div><div class="ds">density ~2700 kg/m³</div></div>
 </div>
 
 <div id="inspector" class="panel">
   <h3>Nothing selected</h3><div class="kind">click any asset in the world</div>
-  <div style="font-size:12.5px;color:#c6d8e8">Every asset is backed by its catalog entry in <span style="font-family:monospace">data/*.json</span> (PDG / IUPAC / NASA / USDA values with sources). The elephant walks off the grass ledge at the plateau edge — watch its live telemetry.</div>
+  <div style="font-size:12.5px;color:#c6d8e8">Select an asset to see its catalog properties, sources, and simulation status.</div>
 </div>
 
 <div id="hint" class="panel">🖱 <b>Drag</b> to orbit · <b>wheel</b> zoom · <b>right-drag</b> pan · <b>click asset</b> inspect · <b>drag palette item</b> onto ground to add it</div>
 <div id="eventlog" class="panel">events…</div>
 
 <script type="module" src="web/main.js"></script>
+<script type="module" src="web/orbits.js"></script>
 </body>
 </html>

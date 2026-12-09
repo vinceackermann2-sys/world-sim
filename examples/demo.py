@@ -9,15 +9,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from worldsim import World, build_atom, build_molecule, load_catalogs, molar_mass_g_per_mol
+from worldsim import World, build_isotope_atom, build_molecule, load_catalogs, molar_mass_g_per_mol
+from worldsim.catalog import CATALOG_NAMES, catalog_summary
 from worldsim.constants import AU_M
-from worldsim.model import build_antihydrogen
 from worldsim.physics import circular_orbit_speed, gravitational_parameter, orbital_period
 from worldsim.world import diffuse_1d
 
 
 def main() -> int:
-    cats = load_catalogs()
+    cats = load_catalogs(("elements", "particles", "isotopes", "molecules", "materials", "cells", "foods", "bodies"))
     elements, particles = cats["elements"], cats["particles"]
 
     print("=== LEVEL 0: particles ===")
@@ -28,15 +28,14 @@ def main() -> int:
     print(f"graviton: status = {grav['status']} (included in the catalog, labelled hypothetical)")
 
     print("\n=== LEVEL 2: atoms, built from constituents ===")
-    # Carbon-12: 6p + 6n + 6e. Naive sum overcounts by the nuclear binding
-    # energy (~0.0986 u); supplying it lands exactly on 12 u by construction.
-    c12 = build_atom(elements, "c", neutrons=6, binding_energy_u=0.0986)
+    # Carbon-12: 6p + 6n + 6e. The evaluated mass includes the binding correction.
+    c12 = build_isotope_atom(cats["isotopes"], "12c")
     print(f"C-12: charge={c12.charge_e}e, mass(naive sum)={c12.mass_u_naive:.4f} u, "
           f"mass(with binding)={c12.mass_u:.4f} u")
-    h1 = build_atom(elements, "h", neutrons=0)
-    print(f"H-1 atom (naive, binding neglected): {h1.mass_u_naive:.6f} u (dataset atomic weight incl. isotopes: {elements.value('h','atomic_mass_u')} u mean)")
-    anti = build_antihydrogen()
-    print(f"antihydrogen: charge={anti.charge_e}e, mass={anti.mass_u_naive:.6f} u (same as H by CPT)")
+    h1 = build_isotope_atom(cats["isotopes"], "1h")
+    print(f"H-1 atom: {h1.mass_u:.9f} u (evaluated AME2020 neutral mass)")
+    anti = build_isotope_atom(cats["isotopes"], "1h", antimatter=True)
+    print(f"antihydrogen: charge={anti.charge_e}e, mass={anti.mass_u:.9f} u (same as H-1 by CPT)")
 
     print("\n=== LEVEL 3: molecules ===")
     water = build_molecule("h2o", cats["molecules"], elements)
@@ -78,8 +77,9 @@ def main() -> int:
     print(f"mass conserved: {sum(grid):.6f} vs {total0:.6f}; peak now {max(grid):.3f} (was 100)")
 
     print("\n=== catalog counts ===")
-    for name, cat in cats.items():
-        print(f"{name:<12} {len(cat)}")
+    for name in CATALOG_NAMES:
+        _, count = catalog_summary(name)
+        print(f"{name:<12} {count}")
     return 0
 
 

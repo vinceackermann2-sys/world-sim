@@ -23,12 +23,13 @@ G_NEWTON = 6.674_30e-11            # m^3 kg^-1 s^-2, 6.67430(15)e-11, rel. unc. 
 FINE_STRUCTURE_ALPHA = 7.297_352_564_3e-3  # 7.2973525643(11)e-3, dimensionless
 ELECTRON_MASS_KG = 9.109_383_713_9e-31     # 9.1093837139(28)e-31
 PROTON_MASS_KG = 1.672_621_925_95e-27      # 1.67262192595(52)e-27
-NEUTRON_MASS_KG = 1.674_927_498_04e-27     # CODATA 2022 ~ (value unchanged at this precision)
+NEUTRON_MASS_KG = 1.674_927_500_56e-27     # 1.67492750056(85)e-27
 ATOMIC_MASS_UNIT_KG = 1.660_539_068_92e-27  # 1.66053906892(52)e-27
+EPSILON_0 = 8.854_187_818_8e-12           # F/m, 8.8541878188(14)e-12
 
 # Particle masses in unified atomic mass units (for atom building)
-PROTON_MASS_U = 1.007_276_466_621      # proton (not hydrogen atom)
-NEUTRON_MASS_U = 1.008_664_915_88      # neutron
-ELECTRON_MASS_U = 5.485_799_090_65e-4  # electron
+PROTON_MASS_U = 1.007_276_466_578_9     # 1.0072764665789(83)
+NEUTRON_MASS_U = 1.008_664_916_06       # 1.00866491606(40)
+ELECTRON_MASS_U = 5.485_799_090_441e-4  # 5.485799090441(97)e-4
 
 EV_IN_JOULES = ELEMENTARY_CHARGE  # 1 eV = e * 1 V, in joules

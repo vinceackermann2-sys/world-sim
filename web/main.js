@@ -4,7 +4,7 @@
  * (fetched live; values are PDG/IUPAC/NASA/USDA with sources - see
  * docs/RESEARCH.md). Physics mirrored from worldsim/scene.py:
  * elephant gait at catalogued speed, ballistic falls under g, impact
- * peak force W + KE/d_stop (d_stop = 0.35 m leg flex + 0.10 m soil);
+ * mean stopping force W + KE/d_stop (d_stop = 0.35 m leg flex + 0.10 m soil);
  * electron qE/m with real constants (visualisation slowed + magnified,
  * declared in the inspector). Visual sizes for subatomic particles are
  * symbolic (a real electron is pointlike at <1e-18 m).
@@ -39,34 +39,86 @@ function terrainHeight(x) {
 }
 
 // ---------- catalogs (the real properties behind the pixels)
-const CATALOGS = {};
-const FALLBACK = {
-  particles: {
-    electron: { id: 'electron', name: 'Electron', charge_e: -1, spin: 0.5, mass_mev_c2: 0.51099895069, stable: true, antiparticle: 'positron', generation: 1, family: 'lepton' },
-    proton: { id: 'proton', name: 'Proton', quark_content: 'uud', charge_e: 1, spin: 0.5, mass_mev_c2: 938.27208816, stable: true },
-  },
-  organisms: {
-    african_elephant: { id: 'african_elephant', name: 'African bush elephant', scientific_name: 'Loxodonta africana', typical_mass_kg_range: [2700, 6000], hip_height_standing_m: 1.9, walking_speed_m_s: 1.4, foot_diameter_m: 0.35, shoulder_height_m_range: [2.6, 3.3], lifespan_years_range: [60, 70] },
-    pedunculate_oak: { id: 'pedunculate_oak', name: 'Pedunculate oak', scientific_name: 'Quercus robur', lifespan_years_range: [300, 1000] },
-  },
-  materials: { granite: { id: 'granite', name: 'Granite', density_kg_m3: 2700 } },
-  foods: { fdc_2346404: { id: 'fdc_2346404', name: 'Sweet potatoes, orange flesh, without skin, raw', per_100g: { energy_kcal: 79.0, protein_g: 1.58, carbohydrate_g: 17.33, water_g: 79.54, potassium_mg: 486.4 } } },
-};
-async function loadCatalogs() {
-  for (const name of ['particles', 'organisms', 'materials', 'foods', 'fields', 'bodies']) {
-    try {
-      const r = await fetch(`data/${name}.json`);
-      if (!r.ok) throw new Error(r.status);
-      const j = await r.json();
-      CATALOGS[name] = Object.fromEntries(j.entries.map((e) => [e.id, e]));
-    } catch {
-      CATALOGS[name] = FALLBACK[name] || {};
-    }
+const CATALOGS = Object.create(null);
+const catalogNames = new Set(Array.from(document.querySelectorAll('#catSelect option'), (option) => option.value));
+const serviceOnlyCatalogs = new Set(['compounds', 'materials-phases', 'species-full']);
+const catalogRequests = new Map();
+const availableEntries = new Map();
+let staticHost = false;
+
+async function requestCatalogAPI(endpoint, parameters) {
+  if (staticHost) return null;
+  const response = await fetch(`api/${endpoint}?${new URLSearchParams(parameters)}`, { headers: { Accept: 'application/json' } });
+  if (response.status === 404 && !response.headers.get('content-type')?.includes('application/json')) {
+    staticHost = true;
+    return null;
   }
+  const result = await response.json();
+  if (response.status === 404 && result.code === 'catalog_not_indexed') return null;
+  if (!response.ok) throw new Error(result.error || `Catalog request failed (${response.status})`);
+  return result;
 }
-loadCatalogs().then(() => {
-  try { if (typeof selected !== 'undefined' && selected) renderInspector(); } catch { /* module still initialising */ }
-});
+
+async function loadStaticCatalog(name) {
+  if (!catalogNames.has(name)) throw new Error(`Unknown catalog: ${name}`);
+  if (serviceOnlyCatalogs.has(name)) throw new Error('This catalog requires a World Sim service index that includes it.');
+  if (!catalogRequests.has(name)) {
+    const load = fetch(`data/${name}.json`).then(async (response) => {
+      if (!response.ok) throw new Error(`Catalog could not load (${response.status})`);
+      const snapshot = await response.json();
+      CATALOGS[name] = Object.fromEntries(snapshot.entries.map((entry) => [entry.id, entry]));
+      return snapshot;
+    }).catch((error) => {
+      catalogRequests.delete(name);
+      throw error;
+    });
+    catalogRequests.set(name, load);
+  }
+  return catalogRequests.get(name);
+}
+
+async function fetchCatalog(name) {
+  await loadStaticCatalog(name);
+  return CATALOGS[name];
+}
+
+async function getEntry(catalog, id) {
+  if (!catalogNames.has(catalog)) throw new Error(`Unknown catalog: ${catalog}`);
+  const key = JSON.stringify([catalog, id]);
+  if (!availableEntries.has(key)) {
+    const load = requestCatalogAPI('entry', { catalog, id }).then(async (result) => {
+      if (result) return result;
+      const snapshot = await loadStaticCatalog(catalog);
+      const entry = Object.hasOwn(CATALOGS[catalog], id) ? CATALOGS[catalog][id] : null;
+      if (!entry) throw new Error(`Unknown entry: ${catalog}/${id}`);
+      return { entry, meta: snapshot.meta };
+    }).catch((error) => {
+      availableEntries.delete(key);
+      throw error;
+    });
+    availableEntries.set(key, load);
+  }
+  return availableEntries.get(key);
+}
+
+async function searchCatalog(catalog, query) {
+  if (!catalogNames.has(catalog)) throw new Error(`Unknown catalog: ${catalog}`);
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  const result = await requestCatalogAPI('search', { catalog, q, limit: 20 });
+  if (result) return result.entries;
+  const { entries } = await loadStaticCatalog(catalog);
+  const hits = [];
+  for (const entry of entries) {
+    const searchable = [
+      entry.id, entry.name, entry.symbol, entry.scientific_name, entry.canonical_name,
+      entry.formula, entry.molecular_formula, entry.chemical_formula_reduced,
+    ].filter(Boolean).join(' ').toLowerCase();
+    if (searchable.includes(q)) hits.push(entry);
+    if (hits.length === 20) break;
+  }
+  return hits;
+}
 
 // ---------- renderer / scene / camera
 const app = document.getElementById('app');
@@ -441,7 +493,7 @@ async function loadModelTemplate(type) {
   modelTemplates[type] = wrap;
   return wrap;
 }
-function spawnModelType(type, point) {
+function spawnModelType(type, point, selectAfterPlacement) {
   const info = TYPE_INFO[type];
   const gy = terrainHeight(point.x);
   if (modelTemplates[type]) {
@@ -461,45 +513,45 @@ function spawnModelType(type, point) {
     group.rotation.y = rand() * Math.PI * 2;
     registerEntity(group, type, info.catalog, info.id, info.label, info.ring);
     makeBody(group, type);
-    select(group);
+    if (selectAfterPlacement) select(group);
     logEvent(`added ${info.label} (real model) at (${point.x.toFixed(1)}, ${gy.toFixed(1)}, ${point.z.toFixed(1)})`);
     return group;
   }
-  (modelQueues[type] = modelQueues[type] || []).push(point.clone());
+  (modelQueues[type] = modelQueues[type] || []).push({ point: point.clone(), selectAfterPlacement });
   if (!modelLoading[type]) {
     modelLoading[type] = true;
     loadModelTemplate(type)
       .then(() => {
         const q = modelQueues[type] || [];
         modelQueues[type] = [];
-        for (const p of q) spawnModelType(type, p);
+        for (const queued of q) spawnModelType(type, queued.point, queued.selectAfterPlacement);
       })
       .catch((e) => {
         console.warn(`${type} GLB failed, procedural fallback`, e);
         logEvent(`${type} model failed to load (${e.message})`);
         const q = modelQueues[type] || [];
         modelQueues[type] = [];
-        if (type === 'oak') for (const p of q) spawnProceduralOak(p);
-        if (type === 'sweet_potato') for (const p of q) spawnProceduralSweet(p);
+        if (type === 'oak') for (const queued of q) spawnProceduralOak(queued.point, queued.selectAfterPlacement);
+        if (type === 'sweet_potato') for (const queued of q) spawnProceduralSweet(queued.point, queued.selectAfterPlacement);
       });
   }
   return null;
 }
 const modelLoading = {};
-function spawnProceduralSweet(point) {
+function spawnProceduralSweet(point, selectAfterPlacement) {
   const info = TYPE_INFO.sweet_potato;
   const group = buildSweetPotato();
   group.position.set(point.x, terrainHeight(point.x), point.z);
   registerEntity(group, 'sweet_potato', info.catalog, info.id, info.label, info.ring);
-  select(group);
+  if (selectAfterPlacement) select(group);
 }
-function spawnProceduralOak(point) {
+function spawnProceduralOak(point, selectAfterPlacement) {
   const info = TYPE_INFO.oak;
   const group = buildOak();
   group.position.set(point.x, terrainHeight(point.x), point.z);
   group.rotation.y = rand() * Math.PI * 2;
   registerEntity(group, 'oak', info.catalog, info.id, info.label, info.ring);
-  select(group);
+  if (selectAfterPlacement) select(group);
 }
 
 // ---------- builders (procedural assets; electron/proton sizes symbolic)
@@ -751,9 +803,10 @@ function makeBody(group, type) {
   physicsBodies.push(body);
   return body;
 }
-function spawn(type, point) {
+function spawn(type, point, selectAfterPlacement = true) {
+  if (!Object.hasOwn(TYPE_INFO, type)) throw new Error(`Unknown palette item: ${type}`);
   const info = TYPE_INFO[type];
-  if (MODEL_TYPES[type]) return spawnModelType(type, point);
+  if (MODEL_TYPES[type]) return spawnModelType(type, point, selectAfterPlacement);
   const gy = terrainHeight(point.x);
   let group;
   if (type === 'elephant') {
@@ -816,7 +869,7 @@ function spawn(type, point) {
     group.userData.sim = { vy: 0, bounces: 0, settled: false };
     makeBody(group, 'rock');
   }
-  select(group);
+  if (selectAfterPlacement) select(group);
   logEvent(`added ${info.label} at (${point.x.toFixed(1)}, ${gy.toFixed(1)}, ${point.z.toFixed(1)})`);
   return group;
 }
@@ -835,7 +888,6 @@ function fmtVal(v) {
   if (v && typeof v === 'object' && !Array.isArray(v)) return JSON.stringify(v).slice(0, 400);
   if (Array.isArray(v) && v.length && typeof v[0] === 'object') return JSON.stringify(v).slice(0, 400);
   if (Array.isArray(v)) return v.join(' – ');
-  if (v && typeof v === 'object') return Object.entries(v).map(([k, x]) => `${k}: ${x}`).join('\n');
   return String(v);
 }
 function derivedLines(type, e) {
@@ -859,43 +911,161 @@ function derivedLines(type, e) {
   }
   return lines;
 }
-function renderInspector() {
-  if (!selected) return;
-  const { type, catalog, id, label } = selected.userData.entity;
-  const entry = (CATALOGS[catalog] || {})[id];
-  if (!entry && typeof fetchCatalog === 'function') {
-    fetchCatalog(catalog).then(() => { if (selected) renderInspector(); }).catch(() => {});
-  }
-  let html = `<h3>${label}</h3><div class="kind">${catalog}/${id}${entry ? '' : ' · catalog loading…'}</div><dl>`;
-  if (entry) {
-    const order = FIELD_ORDER[type] || Object.keys(entry);
-    const seen = new Set();
-    for (const k of order) {
-      if (!(k in entry)) continue;
-      seen.add(k);
-      html += `<dt>${k}</dt><dd>${fmtVal(entry[k])}</dd>`;
-    }
-    for (const [k, v] of derivedLines(type, entry)) html += `<dt>${k}</dt><dd>${v}</dd>`;
-    html += `</dl><details><summary>raw catalog entry (JSON)</summary><pre>${JSON.stringify(entry, null, 1).replace(/</g, '&lt;')}</pre></details>`;
-  }
-  html += `<div id="telemetry"></div>`;
-  inspectorEl.innerHTML = html;
+function appendProperty(list, label, value, unit) {
+  const name = document.createElement('dt');
+  name.textContent = label;
+  const detail = document.createElement('dd');
+  detail.textContent = unit && value != null ? `${fmtVal(value)} ${unit}` : fmtVal(value);
+  list.append(name, detail);
 }
+
+function visualControls(group) {
+  const controls = document.createElement('div');
+  controls.className = 'visual-controls';
+  controls.innerHTML = `
+    <label for="visualScale">Visual scale</label>
+    <input id="visualScale" type="number" min="0.1" max="10" step="any">
+    <label for="visualColor">Tint</label>
+    <input id="visualColor" type="color">
+    <button class="secondary" type="button">Reset</button>`;
+  const scale = controls.querySelector('#visualScale');
+  const color = controls.querySelector('#visualColor');
+  const appearance = group.userData.appearance;
+  scale.value = appearance.scale;
+  color.value = appearance.color || '#ffffff';
+  scale.addEventListener('change', () => {
+    if (scale.value && scale.checkValidity()) setAppearance(group, { ...appearance, scale: scale.valueAsNumber });
+    scale.value = appearance.scale;
+  });
+  color.addEventListener('input', () => setAppearance(group, { ...appearance, color: color.value }));
+  controls.querySelector('button').addEventListener('click', () => {
+    setAppearance(group, { scale: 1, color: null });
+    scale.value = 1;
+    color.value = '#ffffff';
+  });
+  return controls;
+}
+
+function relatedCatalogEntries(catalog, entry) {
+  const links = [];
+  if (catalog === 'species-full' && /^[1-9]\d*$/.test(entry.parent_id)) {
+    links.push({ catalog, id: `gbif_${entry.parent_id}`, action: 'Inspect parent taxon' });
+  }
+  if (catalog === 'fields' && entry.quanta_id) {
+    links.push({ catalog: 'particles', id: entry.quanta_id, action: 'Inspect field quantum' });
+  }
+  if (catalog === 'particles' && entry.antiparticle_id && entry.antiparticle_id !== entry.id) {
+    links.push({ catalog, id: entry.antiparticle_id, action: 'Inspect antiparticle' });
+  }
+  if (catalog === 'cell-types') {
+    for (const parent of entry.parents || []) {
+      if (parent.catalog === catalog && parent.relation === 'is_a') {
+        links.push({ catalog, id: parent.id, action: `Inspect parent type ${parent.id}` });
+      }
+    }
+  }
+  const symbol = catalog === 'isotopes' ? ELEMENT_SYMBOLS[entry.Z - 1] : null;
+  if (symbol === entry.element && symbol) {
+    links.push({ catalog: 'elements', id: symbol.toLowerCase(), action: 'Inspect element' });
+  }
+  return links;
+}
+
+function inspectorButton(label, action) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'secondary';
+  button.textContent = label;
+  button.addEventListener('click', action);
+  return button;
+}
+
+async function renderInspector(reference) {
+  const group = reference ? null : selected;
+  if (!group && !reference) {
+    const heading = document.createElement('h3');
+    heading.textContent = 'Nothing selected';
+    inspectorEl.replaceChildren(heading);
+    return;
+  }
+  const { type, catalog, id, label } = reference || group.userData.entity;
+  const heading = document.createElement('h3');
+  heading.textContent = label || id;
+  const kind = document.createElement('div');
+  kind.className = 'kind';
+  kind.textContent = `${catalog}/${id}`;
+  const list = document.createElement('dl');
+  const footer = document.createElement('div');
+  if (group) footer.id = 'telemetry';
+  const status = document.createElement('div');
+  status.className = 'status';
+  status.setAttribute('role', 'status');
+  inspectorEl.replaceChildren(heading, kind, status, list, footer);
+  if (reference) {
+    footer.className = 'visual-controls';
+    footer.append(inspectorButton('Back to selected asset', () => renderInspector()));
+  } else if (group.userData.appearance) {
+    appendProperty(list, 'Mode', 'Display only. Visual edits leave catalog properties unchanged.');
+    appendProperty(list, 'Asset', group.userData.visualDescription);
+    inspectorEl.insertBefore(visualControls(group), footer);
+  }
+  status.textContent = 'Loading catalog entry…';
+  let record;
+  try {
+    record = group?.userData.catalogRecord || await getEntry(catalog, id);
+  } catch (error) {
+    if (status.isConnected) status.textContent = error.message;
+    return;
+  }
+  if (!status.isConnected) return;
+  status.textContent = '';
+  const { entry, meta } = record;
+  if (reference) {
+    heading.textContent = entryName(entry);
+    footer.prepend(inspectorButton('Place this entry', () => {
+      armPlacement({ catalog, id });
+      status.textContent = 'Click the ground to place this entry.';
+    }));
+  }
+  for (const key of FIELD_ORDER[type] || Object.keys(entry)) {
+    if (Object.hasOwn(entry, key)) appendProperty(list, key, entry[key], meta?.units?.[key]);
+  }
+  if (group && !group.userData.appearance) {
+    for (const [key, value] of derivedLines(type, entry)) appendProperty(list, key, value);
+  }
+  if (meta?.source) appendProperty(list, 'Catalog source', meta.source);
+  if (meta?.retrieved) appendProperty(list, 'Snapshot retrieved', meta.retrieved);
+  if (meta?.license) appendProperty(list, 'License', meta.license);
+
+  const links = relatedCatalogEntries(catalog, entry);
+  if (links.length) {
+    const navigation = document.createElement('div');
+    navigation.className = 'visual-controls';
+    for (const link of links) navigation.append(inspectorButton(link.action, () => renderInspector(link)));
+    inspectorEl.insertBefore(navigation, footer);
+  }
+  const details = document.createElement('details');
+  const summary = document.createElement('summary');
+  summary.textContent = 'Raw catalog entry';
+  const raw = document.createElement('pre');
+  raw.textContent = JSON.stringify(entry, null, 2);
+  details.append(summary, raw);
+  inspectorEl.insertBefore(details, footer);
+}
+
 function select(group) {
   selected = group || null;
-  if (group) {
-    ring.visible = true;
-    ring.scale.setScalar(group.userData.entity.ringRadius);
-    renderInspector();
-  } else {
-    ring.visible = false;
-  }
+  ring.visible = !!group;
+  if (group) ring.scale.setScalar(group.userData.entity.ringRadius * group.scale.x);
+  renderInspector();
 }
 const logEl = document.getElementById('eventlog');
-function logEvent(msg) {
-  const t = performance.now() / 1000;
-  logEl.innerHTML = `<div>[${t.toFixed(1)}s] ${msg}</div>` + logEl.innerHTML;
-  logEl.innerHTML = logEl.innerHTML.split('\n').slice(0, 8).join('\n');
+function logEvent(message) {
+  const time = (performance.now() / 1000).toFixed(1);
+  const event = document.createElement('div');
+  event.textContent = `[${time}s] ${message}`;
+  logEl.prepend(event);
+  while (logEl.childElementCount > 8) logEl.lastElementChild.remove();
 }
 function telemetryText() {
   if (!selected) return '';
@@ -903,7 +1073,7 @@ function telemetryText() {
   const sim = selected.userData.sim;
   if (!sim) return '';
   if (type === 'elephant') {
-    const ev = sim.lastImpact ? `\nlast impact: ${sim.lastImpact.speed.toFixed(2)} m/s, peak ${sim.lastImpact.force.toLocaleString(undefined, { maximumFractionDigits: 0 })} N (${sim.lastImpact.multiple.toFixed(2)}× weight)` : '';
+    const ev = sim.lastImpact ? `\nlast impact: ${sim.lastImpact.speed.toFixed(2)} m/s, mean stopping force ${sim.lastImpact.force.toLocaleString(undefined, { maximumFractionDigits: 0 })} N (${sim.lastImpact.multiple.toFixed(2)}× weight)` : '';
     return `LIVE TELEMETRY\nstate: ${sim.supported ? 'supported (walking)' : 'AIRBORNE (falling)'}\nspeed: ${sim.speed.toFixed(2)} m/s\nhip height above ground: ${sim.heightAbove.toFixed(2)} m\ndistance travelled: ${sim.dist.toFixed(1)} m${ev}`;
   }
   if (type === 'electron') {
@@ -937,29 +1107,48 @@ function pickTerrain(ev) {
   const hits = raycaster.intersectObject(terrainMesh);
   return hits.length ? hits[0].point : null;
 }
-let placementType = null;
+const catalogDragType = 'application/x-worldsim-catalog-entry';
+const catalogStatus = document.getElementById('catStatus');
+let placement = null;
 let downPos = null, downTime = 0;
+
+function armPlacement(next) {
+  placement = next;
+  document.querySelectorAll('.pal-item').forEach((item) => item.classList.toggle('active', item.dataset.type === next?.type));
+  document.querySelectorAll('#catResults button').forEach((item) => item.setAttribute('aria-pressed', String(item === next?.button)));
+  catalogStatus.textContent = next?.catalog ? 'Click the ground to place this result.' : '';
+}
+
+async function placeCatalogResult(catalog, id, point) {
+  catalogStatus.textContent = 'Preparing asset…';
+  try {
+    await spawnGeneric(catalog, id, point);
+    catalogStatus.textContent = 'Placed in scene.';
+  } catch (error) {
+    catalogStatus.textContent = error.message;
+  }
+}
+
 renderer.domElement.addEventListener('pointerdown', (ev) => { downPos = [ev.clientX, ev.clientY]; downTime = performance.now(); });
 renderer.domElement.addEventListener('pointerup', (ev) => {
   if (!downPos) return;
   const moved = Math.hypot(ev.clientX - downPos[0], ev.clientY - downPos[1]);
   downPos = null;
-  if (moved > 6 || performance.now() - downTime > 600) return; // was camera orbit, not a click
-  if (placementType) {
-    const p = pickTerrain(ev);
-    if (p) spawn(placementType, p);
-    placementType = null;
-    document.querySelectorAll('.pal-item').forEach((el) => el.classList.remove('active'));
+  if (moved > 6 || performance.now() - downTime > 600) return;
+  if (placement) {
+    const point = pickTerrain(ev);
+    if (!point) return;
+    const { type, catalog, id } = placement;
+    armPlacement(null);
+    if (catalog) placeCatalogResult(catalog, id, point);
+    else spawn(type, point);
     return;
   }
   select(pickEntity(ev));
 });
 document.querySelectorAll('.pal-item').forEach((el) => {
   const type = el.dataset.type;
-  el.addEventListener('click', () => {
-    placementType = placementType === type ? null : type;
-    document.querySelectorAll('.pal-item').forEach((x) => x.classList.toggle('active', x.dataset.type === placementType));
-  });
+  el.addEventListener('click', () => armPlacement(placement?.type === type ? null : { type }));
   el.addEventListener('dragstart', (ev) => {
     ev.dataTransfer.setData('text/plain', type);
     ev.dataTransfer.effectAllowed = 'copy';
@@ -968,10 +1157,24 @@ document.querySelectorAll('.pal-item').forEach((el) => {
 app.addEventListener('dragover', (ev) => ev.preventDefault());
 app.addEventListener('drop', (ev) => {
   ev.preventDefault();
+  const point = pickTerrain(ev);
+  if (!point) return;
+  const catalogEntry = ev.dataTransfer.getData(catalogDragType);
+  if (catalogEntry) {
+    try {
+      const { catalog, id } = JSON.parse(catalogEntry);
+      armPlacement(null);
+      placeCatalogResult(catalog, id, point);
+    } catch (error) {
+      catalogStatus.textContent = error.message;
+    }
+    return;
+  }
   const type = ev.dataTransfer.getData('text/plain');
-  if (!TYPE_INFO[type]) return;
-  const p = pickTerrain(ev);
-  if (p) spawn(type, p);
+  if (Object.hasOwn(TYPE_INFO, type)) {
+    armPlacement(null);
+    spawn(type, point);
+  }
 });
 document.getElementById('demoBtn').addEventListener('click', () => {
   const g = spawn('elephant', new THREE.Vector3(-8, 0, 0));
@@ -1084,13 +1287,13 @@ function updateElephant(group, dt, tNow) {
     if (pos.y <= ng) {
       const v = Math.abs(sim.vy);
       const weight = sim.mass * G;
-      const peak = weight + (sim.mass * v * v) / (2 * 0.45); // leg flex 0.35 m + soil 0.10 m (declared)
-      sim.lastImpact = { speed: v, force: peak, multiple: peak / weight };
-      sim.crouch = Math.min(0.4, (peak / 0.385) / 800000);
+      const meanForce = weight + (sim.mass * v * v) / (2 * 0.45); // leg flex 0.35 m + soil 0.10 m (declared)
+      sim.lastImpact = { speed: v, force: meanForce, multiple: meanForce / weight };
+      sim.crouch = Math.min(0.4, (meanForce / 0.385) / 800000);
       pos.y = ng;
       sim.vy = 0; sim.vx *= 0.4; sim.supported = true;
       sim.pitchVel = (sim.pitchVel || 0) * 0.2 - 0.3 * sim.heading;
-      logEvent(`elephant IMPACT ${v.toFixed(2)} m/s — peak force ${Math.round(peak).toLocaleString()} N (${(peak / weight).toFixed(2)}× weight)`);
+      logEvent(`elephant IMPACT ${v.toFixed(2)} m/s — mean stopping force ${Math.round(meanForce).toLocaleString()} N (${(meanForce / weight).toFixed(2)}× weight)`);
       if (selected === group) renderInspector();
     }
   }
@@ -1256,16 +1459,13 @@ function fibPoints(n, R) {
 }
 function buildNucleus(entry) {
   const g = new THREE.Group();
-  const Z = entry.Z ?? entry.atomic_number ?? 1;
-  const A = entry.A ?? Math.max(Z, Math.round(entry.atomic_mass_u || Z * 2));
-  const neutrons = entry.N ?? Math.max(0, A - Z);
-  const total = Math.max(1, Z + neutrons);
+  const total = entry.Z + entry.N;
   const R = 0.45, rEach = Math.max(0.03, R * Math.cbrt(2 / total));
   const pts = fibPoints(total, R);
   const pMat = new THREE.MeshStandardMaterial({ color: 0xe74c3c, roughness: 0.5 });
   const nMat = new THREE.MeshStandardMaterial({ color: 0xb8bec4, roughness: 0.6 });
   for (let i = 0; i < total; i++) {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(rEach, 10, 8), i < Z ? pMat : nMat);
+    const m = new THREE.Mesh(new THREE.SphereGeometry(rEach, 10, 8), i < entry.Z ? pMat : nMat);
     m.position.copy(pts[i]);
     g.add(m);
   }
@@ -1273,7 +1473,7 @@ function buildNucleus(entry) {
 }
 function buildElementAtom(entry) {
   const g = new THREE.Group();
-  g.add(buildNucleus({ Z: entry.atomic_number, A: Math.max(entry.atomic_number, Math.round(entry.atomic_mass_u || entry.atomic_number * 2)) }));
+  g.add(sph(0.35, new THREE.MeshStandardMaterial({ color: 0x9ea9bb, roughness: 0.6 })));
   const shells = entry.shells || [];
   shells.forEach((count, sIdx) => {
     const R = 0.65 + sIdx * 0.3;
@@ -1295,7 +1495,7 @@ async function buildCompound(entry) {
   const g = new THREE.Group();
   const scale = 0.22; // Angstrom -> metres (declared visual scale)
   try {
-    const r = await fetch(`https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/${entry.cid}/JSON?record_type=3d`);
+    const r = await fetch(`https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/${entry.cid}/JSON?record_type=3d`, { signal: AbortSignal.timeout(6000) });
     if (!r.ok) throw new Error('3d fetch ' + r.status);
     const pc = (await r.json()).PC_Compounds[0];
     const elems = pc.atoms.element;
@@ -1326,26 +1526,12 @@ async function buildCompound(entry) {
       cyl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
       g.add(cyl);
     });
+    g.userData.visualDescription = 'Computed PubChem 3D conformer, enlarged.';
     return g;
-  } catch (e) {
-    console.warn('compound 3D fetch failed, formula fallback', e);
-    // formula fallback: atoms from Hill formula on a sphere
-    const counts = {};
-    const clean = (entry.molecular_formula || '').replace(/[^A-Za-z0-9]/g, '');
-    for (const m of clean.matchAll(/([A-Z][a-z]?)(\d*)/g)) {
-      const sym = m[1], num = m[2];
-      if (sym) counts[sym] = (counts[sym] || 0) + (num ? parseInt(num) : 1);
-    }
-    const atoms = [];
-    for (const [sym, n] of Object.entries(counts)) for (let i = 0; i < n; i++) atoms.push(sym);
-    const pts = fibPoints(Math.max(1, atoms.length), 0.4);
-    atoms.forEach((sym, i) => {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8),
-        new THREE.MeshStandardMaterial({ color: elColor(sym), roughness: 0.5 }));
-      m.position.copy(pts[i]);
-      g.add(m);
-    });
-    return g;
+  } catch {
+    const glyph = compositionGlyph(entry.molecular_formula);
+    glyph.userData.visualDescription = 'Composition glyph. PubChem 3D conformer unavailable.';
+    return glyph;
   }
 }
 function buildExoplanet(entry) {
@@ -1360,7 +1546,7 @@ function buildExoplanet(entry) {
   const halo = new THREE.Mesh(new THREE.SphereGeometry(visR * 1.12, 24, 16),
     new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.18 }));
   g.add(halo);
-  if (rE > 8) {
+  if (entry.id === 'saturn') {
     const ringMesh = new THREE.Mesh(new THREE.TorusGeometry(visR * 1.7, visR * 0.08, 8, 48),
       new THREE.MeshBasicMaterial({ color: 0xd8c9a3, transparent: true, opacity: 0.7 }));
     ringMesh.rotation.x = Math.PI / 2.4;
@@ -1513,169 +1699,290 @@ function buildProtein(entry) {
   }
   return g;
 }
-function buildSpeciesGeneric(entry) {
-  const g = new THREE.Group();
-  const kingdom = entry.kingdom || '';
-  if (kingdom === 'Plantae') {
-    const t = buildOak();
-    t.scale.setScalar(0.55);
-    g.add(t);
-  } else if (kingdom === 'Fungi') {
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 0.7, 10),
-      new THREE.MeshStandardMaterial({ color: 0xe8dcc8, roughness: 0.9 }));
-    stem.position.y = 0.35;
-    const cap = sph(0.42, new THREE.MeshStandardMaterial({ color: 0xb5542d, roughness: 0.8 }), 1, 0.55, 1);
-    cap.position.y = 0.75;
-    g.add(stem, cap);
-  } else if (kingdom === 'Animalia') {
-    const mat = new THREE.MeshStandardMaterial({ color: 0x8a7a63, roughness: 0.95 });
-    const body = sph(0.5, mat, 1.5, 1, 0.85); body.position.y = 0.72; g.add(body);
-    const head = sph(0.26, mat); head.position.set(0.85, 0.95, 0); g.add(head);
-    for (const [lx, lz] of [[0.45, 0.22], [0.45, -0.22], [-0.45, 0.22], [-0.45, -0.22]]) {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.72, 8), mat);
-      leg.position.set(lx, 0.36, lz);
-      g.add(leg);
-    }
-    const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.045, 0.6, 6), mat);
-    tail.position.set(-0.82, 0.75, 0); tail.rotation.z = 0.7; g.add(tail);
-  } else if (kingdom === 'Bacteria' || kingdom === 'Archaea') {
-    const mat = new THREE.MeshStandardMaterial({ color: kingdom === 'Bacteria' ? 0x53b06a : 0x9a6ad9, roughness: 0.7 });
-    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.7, 4, 12), mat);
-    body.rotation.z = Math.PI / 2; body.position.y = 0.25;
-    g.add(body);
-  } else {
-    const blob = sph(0.42, new THREE.MeshStandardMaterial({ color: 0xd9b44a, roughness: 0.7 }), 1.25, 0.8, 1);
-    blob.position.y = 0.35;
-    g.add(blob);
-    for (let i = 0; i < 5; i++) {
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.4, 8),
-        new THREE.MeshStandardMaterial({ color: 0xd9b44a, roughness: 0.7 }));
-      const a = (i / 5) * Math.PI * 2;
-      cone.position.set(Math.cos(a) * 0.45, 0.3, Math.sin(a) * 0.45);
-      cone.rotation.z = -Math.cos(a) * 0.9; cone.rotation.x = Math.sin(a) * 0.9;
-      g.add(cone);
-    }
-  }
-  return g;
+function entryName(entry) {
+  return entry.name || entry.common_name || entry.canonical_name || entry.scientific_name ||
+    entry.chemical_formula_reduced || entry.molecular_formula || entry.id;
 }
-async function fetchCatalog(name) {
-  if (CATALOGS[name]) return CATALOGS[name];
-  try {
-    if (name === 'compounds' || name === 'materials-phases') {
-      // probe first part for total count, then fetch all gz parts
-      const first = await (await fetch(`data/${name}/part-00001.json.gz`)).body
-        .pipeThrough(new DecompressionStream('gzip'));
-      const firstJson = JSON.parse(await new Response(first).text());
-      const total = firstJson.meta.count;
-      const nParts = Math.ceil(total / 10000);
-      const map = {};
-      for (const e of firstJson.entries) map[e.id] = e;
-      const rest = await Promise.all(Array.from({ length: nParts - 1 }, (_, i) =>
-        fetch(`data/${name}/part-${String(i + 2).padStart(5, '0')}.json.gz`)
-          .then((r) => r.body.pipeThrough(new DecompressionStream('gzip')))
-          .then((s) => new Response(s).json())));
-      for (const part of rest) for (const e of part.entries) map[e.id] = e;
-      CATALOGS[name] = map;
-      return map;
-    }
-    const j = await (await fetch(`data/${name}.json`)).json();
-    CATALOGS[name] = Object.fromEntries(j.entries.map((e) => [e.id, e]));
-    return CATALOGS[name];
-  } catch (e) {
-    console.warn('fetchCatalog failed', name, e);
-    return null;
+
+function compositionGlyph(formula) {
+  const group = new THREE.Group();
+  const atoms = [];
+  for (const [, symbol, count] of (formula || '').matchAll(/([A-Z][a-z]?)(\d*)/g)) {
+    if (!ELEMENT_SYMBOLS.includes(symbol)) continue;
+    const displayedCount = Math.min(Number(count || 1), 128 - atoms.length);
+    for (let i = 0; i < displayedCount; i++) atoms.push(symbol);
   }
+  const points = fibPoints(atoms.length, 0.4);
+  atoms.forEach((symbol, i) => {
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8),
+      new THREE.MeshStandardMaterial({ color: elColor(symbol), roughness: 0.5 }));
+    mesh.position.copy(points[i]);
+    group.add(mesh);
+  });
+  return group.children.length ? group : buildCatalogGlyph('molecules', formula || 'Compound');
 }
-function makeGenericBody(group, entry) {
-  const box = new THREE.Box3().setFromObject(group);
-  const size = box.getSize(new THREE.Vector3());
-  const r = Math.max(0.08, Math.min(3, Math.max(size.x, size.z) / 2 || size.y / 2));
-  const density = Number(entry.density_kg_m3) || 1000; // catalog density when present, else visual-scale 1000 kg/m^3 (declared)
-  const mass = Math.max(0.05, density * (4 / 3) * Math.PI * r ** 3);
-  const body = { group, type: 'generic:' + (entry.id || ''), r, centerOff: Math.max(0.05, size.y / 2),
-    mass, invMass: 1 / mass, kinematic: false, rest: 0.2, vel: { x: 0, y: 0, z: 0 }, bounces: 0 };
-  group.userData.body = body;
-  physicsBodies.push(body);
-  return body;
-}
-async function spawnGeneric(catalogName, entryId, point) {
-  const cat = await fetchCatalog(catalogName);
-  const entry = cat && cat[entryId];
-  if (!entry) { logEvent(`${catalogName}/${entryId} not found`); return null; }
-  let group;
-  if (catalogName === 'isotopes') group = buildNucleus(entry);
-  else if (catalogName === 'elements') group = buildElementAtom(entry);
-  else if (catalogName === 'compounds') group = await buildCompound(entry);
-  else if (catalogName === 'exoplanets') group = buildExoplanet(entry);
-  else if (catalogName === 'materials-phases') group = buildCrystal(entry);
-  else if (catalogName === 'species-skeleton') group = buildSpeciesGeneric(entry);
-  else if (catalogName === 'materials') group = buildMaterialGeneric(entry);
-  else if (catalogName === 'cells') group = buildCell(entry);
-  else if (catalogName === 'proteins') group = buildProtein(entry);
-  else { logEvent(`no generic visual for catalog ${catalogName}`); return null; }
-  shadowify(group);
-  const gy = terrainHeight(point.x);
-  group.position.set(point.x, gy, point.z);
-  if (catalogName === 'isotopes' || catalogName === 'elements' || catalogName === 'exoplanets') {
-    group.position.y = gy + 0.55; // centred visuals hover at nucleus/planet centre height
-  }
-  const label = entry.name || entry.scientific_name || entry.chemical_formula_reduced || entryId;
-  registerEntity(group, catalogName, catalogName, entryId, label, 0.9);
-  makeGenericBody(group, entry);
-  select(group);
-  logEvent(`spawned ${catalogName}/${entryId} (generic visual from catalog data)`);
+
+function buildCatalogGlyph(catalog, label) {
+  const colors = {
+    fields: 0xb18df1, particles: 0x7dc7ff, foods: 0xe9a46c, 'foods-sr-legacy': 0xe9a46c,
+    compounds: 0x8db4e9, molecules: 0x8db4e9, organisms: 0x7eb89c, 'cell-types': 0x87bfbe,
+    Animalia: 0xddae75, Plantae: 0x7eb89c, Fungi: 0xe59a69,
+    Bacteria: 0x80b8a5, Archaea: 0xaf8dcf, Chromista: 0x8ec0d1,
+  };
+  const color = colors[catalog] || 0xa2adce;
+  const group = new THREE.Group();
+  group.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 1),
+    new THREE.MeshStandardMaterial({ color, roughness: 0.55, wireframe: catalog === 'fields' })));
+  const text = textSprite(String(label).slice(0, 60), '#ffffff', 0.6);
+  text.position.y = 0.75;
+  group.add(text);
   return group;
 }
-// catalog search wiring
+
+const modelLoads = new Map();
+async function catalogVisual(catalog, entry) {
+  const featuredType = Object.keys(TYPE_INFO).find((type) => {
+    const info = TYPE_INFO[type];
+    return info.catalog === catalog && info.id === entry.id;
+  });
+  if (featuredType === 'elephant' && elephantTemplate) {
+    return [elephantTemplate.root.clone(true), 'African elephant GLB, see asset credits.'];
+  }
+  if (MODEL_TYPES[featuredType]) {
+    try {
+      if (!modelTemplates[featuredType] && !modelLoads.has(featuredType)) {
+        const load = loadModelTemplate(featuredType).finally(() => modelLoads.delete(featuredType));
+        modelLoads.set(featuredType, load);
+      }
+      const model = modelTemplates[featuredType] || await modelLoads.get(featuredType);
+      return [model.clone(true), 'Modeled asset, see asset credits.'];
+    } catch (error) {
+      console.warn('Using catalog visualization after model load failed', featuredType, error);
+    }
+  }
+
+  if (catalog === 'particles' && entry.id === 'electron') return [buildElectron(), 'Symbolic electron glyph.'];
+  if (catalog === 'particles' && entry.id === 'proton') {
+    const group = buildProton();
+    group.userData.parts.quarks.forEach((quark, index) => {
+      const angle = index * Math.PI * 2 / 3;
+      quark.position.set(0.3 * Math.cos(angle), 0, 0.3 * Math.sin(angle));
+    });
+    return [group, 'Illustrative valence-quark composition.'];
+  }
+  if (catalog === 'isotopes') return [buildNucleus(entry), 'Illustrative proton and neutron counts.'];
+  if (catalog === 'elements') return [buildElementAtom(entry), 'Symbolic nucleus and catalog electron shell counts.'];
+  if (catalog === 'compounds') {
+    const group = await buildCompound(entry);
+    return [group, group.userData.visualDescription];
+  }
+  if (catalog === 'molecules') return [compositionGlyph(entry.formula), 'Composition glyph. Atom positions and bonds are unspecified.'];
+  if (catalog === 'exoplanets' || catalog === 'bodies') {
+    const radiusEarth = catalog === 'bodies' ? entry.radius_m / 6371000 : entry.radius_earth;
+    const group = buildExoplanet({ ...entry, radius_earth: radiusEarth,
+      equilibrium_temp_k: entry.equilibrium_temp_k ?? entry.mean_temperature_k });
+    return [group, 'Illustrative sphere with compressed size and temperature-based color.'];
+  }
+  if (catalog === 'materials-phases') return [buildCrystal(entry), 'Computed crystal unit cell, enlarged.'];
+  if (catalog === 'materials') return [buildMaterialGeneric(entry), 'Representative material sample.'];
+  if (catalog === 'cells') return [buildCell(entry), 'Cell type schematic.'];
+  if (catalog === 'cell-types') return [buildCatalogGlyph(catalog, entryName(entry)), 'Cell ontology glyph.'];
+  if (catalog === 'proteins') return [buildProtein(entry), 'Protein schematic.'];
+  if (['species-full', 'species-skeleton', 'organisms'].includes(catalog)) {
+    const kingdom = entry.kingdom || entry.taxonomy?.kingdom || entry.taxonomy?.domain;
+    const glyph = buildCatalogGlyph(kingdom || 'organisms', entryName(entry));
+    return [glyph, kingdom ? `Taxonomic glyph for ${kingdom}.` : 'Taxonomic glyph.'];
+  }
+  return [buildCatalogGlyph(catalog, entry.symbol || entryName(entry)), 'Catalog symbol.'];
+}
+
+function setAppearance(group, { scale, color }) {
+  const appearance = group.userData.appearance;
+  appearance.scale = scale;
+  appearance.color = color || null;
+  group.scale.setScalar(scale);
+  if (group === selected) ring.scale.setScalar(group.userData.entity.ringRadius * scale);
+  group.traverse((object) => {
+    if (!object.material) return;
+    if (color && !object.userData.originalMaterial) {
+      object.userData.originalMaterial = object.material;
+      object.material = Array.isArray(object.material)
+        ? object.material.map((material) => material.clone())
+        : object.material.clone();
+    }
+    const original = object.userData.originalMaterial;
+    if (!original) return;
+    if (Array.isArray(object.material)) {
+      object.material.forEach((material, index) => {
+        if (color) material.color?.set(color);
+        else if (original[index].color) material.color?.copy(original[index].color);
+      });
+    } else if (color) object.material.color?.set(color);
+    else if (original.color) object.material.color?.copy(original.color);
+  });
+}
+
+async function prepareCatalogEntity(catalog, id) {
+  const record = await getEntry(catalog, id);
+  const [visual, description] = await catalogVisual(catalog, record.entry);
+  const group = new THREE.Group();
+  group.add(visual);
+  shadowify(group);
+  group.userData.catalogRecord = record;
+  group.userData.visualDescription = description;
+  group.userData.appearance = { scale: 1, color: null };
+  return group;
+}
+
+function placeCatalogEntity(group, catalog, id, point, appearance) {
+  group.position.copy(point);
+  registerEntity(group, catalog, catalog, id, entryName(group.userData.catalogRecord.entry), 0.9);
+  setAppearance(group, appearance);
+  return group;
+}
+
+async function spawnGeneric(catalog, id, point) {
+  const group = await prepareCatalogEntity(catalog, id);
+  const bounds = new THREE.Box3().setFromObject(group);
+  const lift = bounds.isEmpty() ? 0 : -Math.min(0, bounds.min.y);
+  const placementPoint = new THREE.Vector3(point.x, terrainHeight(point.x) + lift, point.z);
+  placeCatalogEntity(group, catalog, id, placementPoint, { scale: 1, color: null });
+  select(group);
+  logEvent(`Placed ${catalog}/${id}`);
+  return group;
+}
+
+function validateRecipe(recipe) {
+  if (recipe?.version !== 1 || !Array.isArray(recipe.entities)) {
+    throw new Error('Use a version 1 recipe with an entities array.');
+  }
+  return recipe.entities.map((entity) => {
+    const { catalog, id, position_m: position, appearance } = entity || {};
+    const { scale = 1, color = null } = appearance ?? {};
+    if (!catalogNames.has(catalog) || typeof id !== 'string' || !id || id.length > 256) {
+      throw new Error('Each entity needs a catalog name and entry ID.');
+    }
+    if (!Array.isArray(position) || position.length !== 3 || !position.every(Number.isFinite)) {
+      throw new Error('Each position_m must contain three finite numbers.');
+    }
+    if (!Number.isFinite(scale) || scale < 0.1 || scale > 10 ||
+        (color !== null && (typeof color !== 'string' || !/^#[0-9a-f]{6}$/i.test(color)))) {
+      throw new Error('Use a visual scale between 0.1 and 10 and a six-digit hex color.');
+    }
+    return { catalog, id, position: new THREE.Vector3(...position), appearance: { scale, color } };
+  });
+}
+
+async function applyRecipe(recipe) {
+  const entries = validateRecipe(recipe);
+  const groups = [];
+  for (const { catalog, id } of entries) groups.push(await prepareCatalogEntity(catalog, id));
+  entries.forEach(({ catalog, id, position, appearance }, index) => {
+    placeCatalogEntity(groups[index], catalog, id, position, appearance);
+  });
+  if (groups.length) select(groups.at(-1));
+  return groups;
+}
+
+function exportRecipe() {
+  const entities = entitiesRoot.children.filter((group) => group.userData.appearance).map((group) => {
+    const { catalog, id } = group.userData.entity;
+    const { scale, color } = group.userData.appearance;
+    return { catalog, id, position_m: group.position.toArray(), appearance: color ? { scale, color } : { scale } };
+  });
+  return { version: 1, entities };
+}
+
 {
-  const sel = document.getElementById('catSelect');
-  const inp = document.getElementById('catSearch');
-  const out = document.getElementById('catResults');
+  const catalogSelect = document.getElementById('catSelect');
+  const searchInput = document.getElementById('catSearch');
+  const results = document.getElementById('catResults');
+  let sequence = 0;
   const runSearch = async () => {
-    const cat = sel.value, q = inp.value.trim().toLowerCase();
-    if (!q) return;
-    out.innerHTML = '<div style="font-size:11px;color:#9fc0dd">loading catalog…</div>';
-    const map = await fetchCatalog(cat);
-    if (!map) { out.innerHTML = '<div style="font-size:11px">catalog failed to load</div>'; return; }
-    const hits = Object.values(map).filter((e) =>
-      `${e.id} ${e.name || ''} ${e.scientific_name || ''} ${e.molecular_formula || ''} ${e.chemical_formula_reduced || ''}`.toLowerCase().includes(q)).slice(0, 20);
-    out.innerHTML = '';
-    if (!hits.length) { out.innerHTML = '<div style="font-size:11px;color:#9fc0dd">no matches</div>'; return; }
-    for (const hit of hits) {
-      const b = document.createElement('button');
-      b.textContent = `${hit.id} — ${hit.name || hit.scientific_name || hit.chemical_formula_reduced || ''}`;
-      b.onclick = () => spawnGeneric(cat, hit.id, new THREE.Vector3(controls.target.x, 0, controls.target.z));
-      out.appendChild(b);
+    const request = ++sequence;
+    const catalog = catalogSelect.value;
+    const query = searchInput.value.trim();
+    armPlacement(null);
+    results.replaceChildren();
+    if (!query) {
+      catalogStatus.textContent = 'Enter a name, formula, or catalog ID.';
+      return;
+    }
+    catalogStatus.textContent = 'Searching…';
+    try {
+      const entries = await searchCatalog(catalog, query);
+      if (request !== sequence) return;
+      catalogStatus.textContent = entries.length ? 'Drag a result or click it to place.' : 'No matches.';
+      for (const entry of entries) {
+        const button = document.createElement('button');
+        const id = String(entry.id);
+        button.textContent = `${entryName(entry)} · ${id}`;
+        button.draggable = true;
+        button.setAttribute('aria-pressed', 'false');
+        button.addEventListener('click', () =>
+          armPlacement(placement?.button === button ? null : { catalog, id, button }));
+        button.addEventListener('dragstart', (event) => {
+          event.dataTransfer.setData(catalogDragType, JSON.stringify({ catalog, id }));
+          event.dataTransfer.effectAllowed = 'copy';
+        });
+        results.append(button);
+      }
+    } catch (error) {
+      if (request === sequence) catalogStatus.textContent = error.message;
     }
   };
   document.getElementById('catGo').addEventListener('click', runSearch);
-  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') runSearch(); });
+  searchInput.addEventListener('keydown', (event) => { if (event.key === 'Enter') runSearch(); });
+  catalogSelect.addEventListener('change', () => {
+    ++sequence;
+    armPlacement(null);
+    results.replaceChildren();
+  });
 }
 
+const recipeInput = document.getElementById('recipeText');
+const recipeStatus = document.getElementById('recipeStatus');
+const applyButton = document.getElementById('recipeApply');
+applyButton.addEventListener('click', async () => {
+  applyButton.disabled = true;
+  recipeStatus.textContent = 'Preparing scene assets…';
+  try {
+    const added = await applyRecipe(JSON.parse(recipeInput.value));
+    recipeStatus.textContent = `Added ${added.length} catalog entities.`;
+  } catch (error) {
+    recipeStatus.textContent = error.message;
+  } finally {
+    applyButton.disabled = false;
+  }
+});
+document.getElementById('recipeExport').addEventListener('click', () => {
+  recipeInput.value = JSON.stringify(exportRecipe(), null, 2);
+  recipeInput.select();
+  recipeStatus.textContent = 'Catalog placements exported to the text field.';
+});
+
 // ---------- initial world population
-spawn('oak', new THREE.Vector3(-14, 0, -9));
-spawn('oak', new THREE.Vector3(18, 0, -12));
-spawn('oak', new THREE.Vector3(26, 0, 7));
-spawn('rock', new THREE.Vector3(4, 0, 6));
-spawn('rock', new THREE.Vector3(16, 0, 3));
-spawn('sweet_potato', new THREE.Vector3(-6, 0, 7));
-spawn('horse', new THREE.Vector3(-15, 0, -6));
-spawn('giraffe', new THREE.Vector3(23, 0, 9));
-spawn('lion', new THREE.Vector3(27, 0, -7));
-spawn('proton', new THREE.Vector3(-3, 0, -6));
-spawn('electron', new THREE.Vector3(0, 0, -4));
+spawn('oak', new THREE.Vector3(-14, 0, -9), false);
+spawn('oak', new THREE.Vector3(18, 0, -12), false);
+spawn('oak', new THREE.Vector3(26, 0, 7), false);
+spawn('rock', new THREE.Vector3(4, 0, 6), false);
+spawn('rock', new THREE.Vector3(16, 0, 3), false);
+spawn('sweet_potato', new THREE.Vector3(-6, 0, 7), false);
+spawn('horse', new THREE.Vector3(-15, 0, -6), false);
+spawn('giraffe', new THREE.Vector3(23, 0, 9), false);
+spawn('lion', new THREE.Vector3(27, 0, -7), false);
+spawn('proton', new THREE.Vector3(-3, 0, -6), false);
+spawn('electron', new THREE.Vector3(0, 0, -4), false);
 loadBoulderTemplate().catch((e) => console.warn('boulder asset fallback', e));
 logEvent('loading real elephant model (CC0 GLB)…');
 loadElephantTemplate()
   .then(() => {
-    const demoElephant = spawn('elephant', new THREE.Vector3(-3, 0, 1));
-    select(demoElephant);
+    spawn('elephant', new THREE.Vector3(-3, 0, 1), selected === null);
     logEvent('REAL elephant model walking toward the ledge (x=10)… click it to inspect');
   })
   .catch((e) => {
     console.warn('elephant GLB fallback to procedural', e);
-    const demoElephant = spawn('elephant', new THREE.Vector3(-3, 0, 1));
-    select(demoElephant);
+    spawn('elephant', new THREE.Vector3(-3, 0, 1), selected === null);
     logEvent('elephant model failed to load — procedural fallback walking to the ledge');
   });
 
@@ -1709,7 +2016,7 @@ function animate() {
 // Agent/test hook: drive the world programmatically (spawn, inspect, step physics).
 window.__worldsim = {
   THREE, scene, camera, entitiesRoot, elephants, electrons, protons, physicsBodies,
-  spawn, spawnGeneric, fetchCatalog, select, terrainHeight,
+  spawn, spawnGeneric, fetchCatalog, search: searchCatalog, getEntry, applyRecipe, exportRecipe, select, terrainHeight,
   stepElephant: (group, dt) => updateElephant(group, dt, performance.now() / 1000),
   stepWorld: (seconds, dt = 0.02) => {
     const n = Math.round(seconds / dt);
