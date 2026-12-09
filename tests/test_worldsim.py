@@ -214,7 +214,7 @@ class TestCatalogsAndWorldAdd(unittest.TestCase):
 
     def test_all_catalogs_nonempty(self):
         for name in ["fields", "particles", "elements", "bodies", "molecules", "materials",
-                     "cells", "organisms", "foods", "foods-sr-legacy", "exoplanets", "isotopes", "materials-phases", "compounds", "species-skeleton", "traits"]:
+                     "cells", "organisms", "foods", "foods-sr-legacy", "exoplanets", "isotopes", "materials-phases", "compounds", "species-skeleton", "traits", "traits-pantheria"]:
             self.assertGreater(len(self.cats[name]), 0, name)
 
     def test_solar_system_bodies_present(self):
@@ -599,6 +599,29 @@ class TestTraits(unittest.TestCase):
         diet = next(t for t in echidna["traits"] if t["trait_id"] == "diet-inv")
         self.assertEqual(diet["value"], 100.0)
         self.assertEqual(diet["certainty"], "ABC")  # preserved raw, not interpreted
+
+
+class TestPantheriaTraits(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.cats = load_catalogs()
+        cls.pt = cls.cats["traits-pantheria"]
+
+    def test_pantheria_coverage_and_no_missing_codes(self):
+        self.assertEqual(len(self.pt), 5416)
+        self.assertEqual(len(self.pt), self.pt.meta["count"])
+        for e in self.pt.entries:
+            for t in e["traits"]:
+                self.assertNotEqual(t["value"], -999)  # missing code never stored as data
+        matched = sum(1 for e in self.pt.entries if e["gbif_key"])
+        self.assertGreater(matched / len(self.pt), 0.9)
+
+    def test_spot_species(self):
+        camel = self.pt.get("camelus_dromedarius")
+        bm = next(t for t in camel["traits"] if t["trait_id"] == "5-1_AdultBodyMass_g")
+        self.assertAlmostEqual(bm["value"], 492714.47, delta=0.1)
+        self.assertEqual(bm["unit"], "g")
+        self.assertIsNotNone(camel["gbif_key"])
 
 
 if __name__ == "__main__":
