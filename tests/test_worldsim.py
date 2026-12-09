@@ -214,7 +214,7 @@ class TestCatalogsAndWorldAdd(unittest.TestCase):
 
     def test_all_catalogs_nonempty(self):
         for name in ["fields", "particles", "elements", "bodies", "molecules", "materials",
-                     "cells", "organisms", "foods", "exoplanets", "isotopes", "materials-phases"]:
+                     "cells", "organisms", "foods", "exoplanets", "isotopes", "materials-phases", "compounds"]:
             self.assertGreater(len(self.cats[name]), 0, name)
 
     def test_solar_system_bodies_present(self):
@@ -466,6 +466,36 @@ class TestMaterialsPhases(unittest.TestCase):
         with_fe = sum(1 for e in self.phases.entries
                       if any(v is not None for v in e["formation_energy_per_atom_eV"].values()))
         self.assertGreater(with_fe / len(self.phases), 0.9)
+
+
+class TestCompounds(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.cats = load_catalogs()
+        cls.comp = cls.cats["compounds"]
+
+    def test_count_inchikey_identity(self):
+        self.assertGreaterEqual(len(self.comp), 1900)
+        self.assertEqual(len(self.comp), self.comp.meta["count"])
+        keys = [e["inchikey"] for e in self.comp.entries]
+        self.assertTrue(all(keys))
+        self.assertEqual(len(keys), len(set(keys)))  # InChIKey unique per CID
+
+    def test_water_computed_vs_measured(self):
+        w = self.comp.get("cid_962")
+        self.assertEqual(w["inchikey"], "XLYOFNOQVPJJNP-UHFFFAOYSA-N")
+        mw = w["computed_properties"]["molecular_weight_g_mol"]
+        self.assertEqual(mw["kind"], "computed")
+        self.assertAlmostEqual(float(mw["value"]), 18.015, delta=0.01)
+        exp = {e["property"]: e for e in w["experimental_properties"]}
+        self.assertEqual(exp["melting_point"]["kind"], "measured")
+        self.assertAlmostEqual(exp["melting_point"]["value_k"], 273.15, delta=0.01)
+        self.assertEqual(exp["boiling_point"]["conditions"], "1 atm")
+
+    def test_all_computed_tagged(self):
+        for e in self.comp.entries:
+            for v in e["computed_properties"].values():
+                self.assertEqual(v["kind"], "computed")
 
 
 if __name__ == "__main__":

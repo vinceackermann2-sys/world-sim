@@ -33,6 +33,7 @@ CATALOG_NAMES = [
     "exoplanets",
     "isotopes",
     "materials-phases",
+    "compounds",
 ]
 
 
