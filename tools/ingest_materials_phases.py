@@ -37,8 +37,8 @@ SAMPLE_ELEMENTS = ["H", "Li", "B", "C", "N", "O", "F", "Na", "Mg", "Al", "Si", "
                    "K", "Ca", "Ti", "Cr", "Mn", "Fe", "Co", "Ni", "Cu", "Zn", "Ga", "Ge",
                    "Ag", "Sn", "I", "W", "Pt", "Au", "Pb"]
 PAGE_LIMIT = 500  # server rejects page_limit=1000 (403, verified)
-PER_ELEMENT_CAP = 3000  # via page_offset pagination (500/page)
-MAX_NSITES = 64
+PER_ELEMENT_CAP = 5000  # via page_offset pagination (500/page)
+MAX_NSITES = 128
 PART_SIZE = 10000  # split xz storage (single-file JSON grew past comfortable serving size)
 FIELDS = ("elements,nelements,chemical_formula_descriptive,chemical_formula_reduced,"
           "chemical_formula_hill,nsites,lattice_vectors,cartesian_site_positions,"
@@ -65,7 +65,8 @@ def fetch_page(element):
             except Exception:
                 time.sleep(3)
         if page is None:
-            raise RuntimeError(f"page failed for {element} offset={offset}")
+            print(f"WARN page failed for {element} offset={offset}; keeping {len(out)} rows", flush=True)
+            break
         out.extend(page)
         if len(page) < PAGE_LIMIT:
             break
@@ -82,7 +83,7 @@ def det3(m):
 def fetch_formula(formula):
     q = urllib.parse.urlencode({
         "filter": f'chemical_formula_reduced="{formula}" AND nsites <= {MAX_NSITES}',
-        "page_limit": 5,
+        "page_limit": 500,
         "response_fields": FIELDS,
     })
     req = urllib.request.Request(f"{BASE}?{q}", headers={"User-Agent": "world-sim/0.9 github"})
