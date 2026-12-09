@@ -15,6 +15,7 @@ validity domain) is specified in docs/ARCHITECTURE.md and lands as
 datasets are audited one by one.
 """
 
+import gzip
 import json
 import lzma
 from pathlib import Path
@@ -40,6 +41,7 @@ CATALOG_NAMES = [
     "traits",
     "traits-pantheria",
     "traits-baad",
+    "traits-try",
 ]
 
 
@@ -47,12 +49,17 @@ class Catalog:
     def __init__(self, name: str, path: Path):
         self.name = name
         if path.is_dir():
-            # split storage: data/<name>/part-*.json.xz merged in sorted order;
-            # global meta (incl. total count) comes from the first part
+            # split storage: data/<name>/part-*.json.gz (preferred, browser-readable)
+            # or part-*.json.xz merged in sorted order; global meta (incl. total
+            # count) comes from the first part
             self.meta: dict = {}
             self.entries: list[dict] = []
-            for part_path in sorted(path.glob("part-*.json.xz")):
-                with lzma.open(part_path, "rt", encoding="utf-8") as fh:
+            gz_parts = sorted(path.glob("part-*.json.gz"))
+            xz_parts = sorted(path.glob("part-*.json.xz"))
+            part_paths = gz_parts or xz_parts
+            for part_path in part_paths:
+                opener = gzip.open if part_path.suffix == ".gz" else lzma.open
+                with opener(part_path, "rt", encoding="utf-8") as fh:
                     raw = json.load(fh)
                 if not self.meta:
                     self.meta = raw.get("meta", {})

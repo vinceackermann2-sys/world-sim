@@ -16,6 +16,8 @@ in docs/RESEARCH.md; this file covers models/textures only.
 | Ornamental grass clump (722 KB, 1.2 m nominal) | `assets/models/grass-clump.glb` | Innerscene: https://www.innerscene.com/tools/library/3d-parts/ornamental-grass-clump-feb33ef2 | **CC0 1.0** | Instanced ×1400 at lawn-tuft scale (~0.42 m) over the terrain; cone-blade fallback only while loading/if load fails. |
 
 | Sweet potato tuber (1k GLTF + PBR textures, ~1.8 MB) | `assets/models/sweet_potato/` | Poly Haven: https://polyhaven.com/a/sweet_potato | **CC0** | Spawned as a 3-tuber cluster; procedural leaf-mound fallback only if load fails. |
+| Dairy cow / medium dog / wool sheep (GLB ~0.9 MB each) | `assets/models/cow.glb`, `dog.glb`, `sheep.glb` | Innerscene: dairy-cow-cfd4017e, medium-dog-standing-5d64e1cd, wool-sheep-bbf79604 | **CC0 1.0** | Real-scale (1.5 m / 0.68 m / 0.86 m overall height), catalogued in organisms.json. |
+| Apple / bananas / stone (1k GLTF bundles) | `assets/models/food_apple_01/`, `bananas/`, `stone_01/` | Poly Haven: food_apple_01, bananas, stone_01 | **CC0** | Foods mapped to Foundation FDC records; stone mapped to materials.json generic stone. |
 
 Procedural (code-generated in `web/main.js`, no external asset): electron/proton
 visualisations (symbolic scale — real particles are pointlike/confined), and

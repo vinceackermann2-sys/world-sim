@@ -757,6 +757,8 @@ const FIELD_ORDER = {
   sweet_potato: ['name', 'per_100g', 'notes'],
 };
 function fmtVal(v) {
+  if (v && typeof v === 'object' && !Array.isArray(v)) return JSON.stringify(v).slice(0, 400);
+  if (Array.isArray(v) && v.length && typeof v[0] === 'object') return JSON.stringify(v).slice(0, 400);
   if (Array.isArray(v)) return v.join(' – ');
   if (v && typeof v === 'object') return Object.entries(v).map(([k, x]) => `${k}: ${x}`).join('\n');
   return String(v);
@@ -776,6 +778,9 @@ function derivedLines(type, e) {
   if (type === 'proton' && e.mass_mev_c2 != null) {
     lines.push(['charge check', '2×(+2/3) + (−1/3) = +1 ✓']);
     lines.push(['mass note', '938 MeV is mostly QCD field energy, not current-quark masses']);
+  }
+  if (['isotopes', 'elements', 'compounds', 'exoplanets', 'species-skeleton', 'materials-phases'].includes(type)) {
+    lines.push(['visual', 'data-driven representation generated from this catalog entry (real GLB where available); visual scale enlarged — trust the catalog values above for real size/mass']);
   }
   return lines;
 }
@@ -1147,6 +1152,309 @@ function updateProton(group, dt, tNow) {
   group.rotation.y += dt * 0.4;
 }
 
+// ---------- generic catalog spawner: every catalogued thing gets a
+// data-driven visual generated from its real catalog entry (real GLB
+// assets above take precedence for their types). Visual sizes are
+// enlarged representations -- the inspector always shows real values.
+const ELEMENT_SYMBOLS = ("H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn " +
+  "Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy " +
+  "Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr " +
+  "Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og").split(' ');
+const ELEMENT_COLORS = { H: 0xffffff, C: 0x666666, N: 0x3050f8, O: 0xff0d0d, S: 0xffff30, P: 0xff8000,
+  F: 0x90e050, Cl: 0x1ff01f, Br: 0xa62929, I: 0x940094, Fe: 0xe06633, Zn: 0x7d80b0, Cu: 0xc88062,
+  Na: 0xab5cf2, K: 0x8f4cf2, Ca: 0x3dff00, Mg: 0x8dff00, Al: 0xbfc2c7, Si: 0xf0c8a0 };
+function elColor(sym) { return new THREE.Color(ELEMENT_COLORS[sym] ?? 0xcccccc); }
+function fibPoints(n, R) {
+  const pts = [];
+  const golden = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < n; i++) {
+    const y = 1 - (i / Math.max(1, n - 1)) * 2;
+    const rad = Math.sqrt(Math.max(0, 1 - y * y));
+    const th = golden * i;
+    const rr = R * Math.cbrt((i + 0.5) / n);
+    pts.push(new THREE.Vector3(Math.cos(th) * rad * rr, y * rr, Math.sin(th) * rad * rr));
+  }
+  return pts;
+}
+function buildNucleus(entry) {
+  const g = new THREE.Group();
+  const Z = entry.Z ?? entry.atomic_number ?? 1;
+  const A = entry.A ?? Math.max(Z, Math.round(entry.atomic_mass_u || Z * 2));
+  const neutrons = entry.N ?? Math.max(0, A - Z);
+  const total = Math.max(1, Z + neutrons);
+  const R = 0.45, rEach = Math.max(0.03, R * Math.cbrt(2 / total));
+  const pts = fibPoints(total, R);
+  const pMat = new THREE.MeshStandardMaterial({ color: 0xe74c3c, roughness: 0.5 });
+  const nMat = new THREE.MeshStandardMaterial({ color: 0xb8bec4, roughness: 0.6 });
+  for (let i = 0; i < total; i++) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(rEach, 10, 8), i < Z ? pMat : nMat);
+    m.position.copy(pts[i]);
+    g.add(m);
+  }
+  return g;
+}
+function buildElementAtom(entry) {
+  const g = new THREE.Group();
+  g.add(buildNucleus({ Z: entry.atomic_number, A: Math.max(entry.atomic_number, Math.round(entry.atomic_mass_u || entry.atomic_number * 2)) }));
+  const shells = entry.shells || [];
+  shells.forEach((count, sIdx) => {
+    const R = 0.65 + sIdx * 0.3;
+    const ringMesh = new THREE.Mesh(new THREE.TorusGeometry(R, 0.012, 6, 64),
+      new THREE.MeshBasicMaterial({ color: 0x88bbff, transparent: true, opacity: 0.55 }));
+    ringMesh.rotation.x = Math.PI / 2;
+    g.add(ringMesh);
+    const eMat = new THREE.MeshStandardMaterial({ color: 0x66d9ff, emissive: 0x2266aa, emissiveIntensity: 1.2 });
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2;
+      const e = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), eMat);
+      e.position.set(Math.cos(a) * R, 0, Math.sin(a) * R);
+      g.add(e);
+    }
+  });
+  return g;
+}
+async function buildCompound(entry) {
+  const g = new THREE.Group();
+  const scale = 0.22; // Angstrom -> metres (declared visual scale)
+  try {
+    const r = await fetch(`https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/${entry.cid}/JSON?record_type=3d`);
+    if (!r.ok) throw new Error('3d fetch ' + r.status);
+    const pc = (await r.json()).PC_Compounds[0];
+    const elems = pc.atoms.element;
+    const conf = pc.coords[0].conformers[0];
+    const bonds = pc.bonds || { aid1: [], aid2: [], order: [] };
+    const pos = elems.map((_, i) => new THREE.Vector3(conf.x[i] * scale, conf.y[i] * scale, conf.z[i] * scale));
+    const cen = new THREE.Vector3();
+    pos.forEach((p) => cen.add(p)); cen.multiplyScalar(1 / pos.length);
+    const radii = { 1: 0.07, 6: 0.1, 7: 0.1, 8: 0.09 };
+    elems.forEach((zNum, i) => {
+      const sym = ELEMENT_SYMBOLS[Math.min(118, Math.max(1, zNum)) - 1];
+      const m = new THREE.Mesh(new THREE.SphereGeometry(radii[zNum] || 0.11, 14, 10),
+        new THREE.MeshStandardMaterial({ color: elColor(sym), roughness: 0.45 }));
+      m.position.copy(pos[i]).sub(cen);
+      g.add(m);
+    });
+    const aids = pc.atoms.aid;
+    const idxByAid = new Map(aids.map((a, i) => [a, i]));
+    const bondMat = new THREE.MeshStandardMaterial({ color: 0x999999, roughness: 0.6 });
+    (bonds.aid1 || []).forEach((a1, bi) => {
+      const p1 = pos[idxByAid.get(a1)].clone().sub(cen);
+      const p2 = pos[idxByAid.get(bonds.aid2[bi])].clone().sub(cen);
+      const dir = p2.clone().sub(p1);
+      const len = dir.length();
+      if (!len) return;
+      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, len, 6), bondMat);
+      cyl.position.copy(p1).add(p2).multiplyScalar(0.5);
+      cyl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+      g.add(cyl);
+    });
+    return g;
+  } catch (e) {
+    console.warn('compound 3D fetch failed, formula fallback', e);
+    // formula fallback: atoms from Hill formula on a sphere
+    const counts = {};
+    const clean = (entry.molecular_formula || '').replace(/[^A-Za-z0-9]/g, '');
+    for (const m of clean.matchAll(/([A-Z][a-z]?)(\d*)/g)) {
+      const sym = m[1], num = m[2];
+      if (sym) counts[sym] = (counts[sym] || 0) + (num ? parseInt(num) : 1);
+    }
+    const atoms = [];
+    for (const [sym, n] of Object.entries(counts)) for (let i = 0; i < n; i++) atoms.push(sym);
+    const pts = fibPoints(Math.max(1, atoms.length), 0.4);
+    atoms.forEach((sym, i) => {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8),
+        new THREE.MeshStandardMaterial({ color: elColor(sym), roughness: 0.5 }));
+      m.position.copy(pts[i]);
+      g.add(m);
+    });
+    return g;
+  }
+}
+function buildExoplanet(entry) {
+  const g = new THREE.Group();
+  const rE = entry.radius_earth || 1;
+  const visR = Math.max(0.3, Math.min(2.2, 0.22 * rE));
+  const t = Math.max(0, Math.min(1, ((entry.equilibrium_temp_k || 250) - 100) / 1600));
+  const col = new THREE.Color(0x4a90d9).lerp(new THREE.Color(0xff8830), t);
+  const planet = new THREE.Mesh(new THREE.SphereGeometry(visR, 28, 20),
+    new THREE.MeshStandardMaterial({ color: col, roughness: 0.85 }));
+  g.add(planet);
+  const halo = new THREE.Mesh(new THREE.SphereGeometry(visR * 1.12, 24, 16),
+    new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.18 }));
+  g.add(halo);
+  if (rE > 8) {
+    const ringMesh = new THREE.Mesh(new THREE.TorusGeometry(visR * 1.7, visR * 0.08, 8, 48),
+      new THREE.MeshBasicMaterial({ color: 0xd8c9a3, transparent: true, opacity: 0.7 }));
+    ringMesh.rotation.x = Math.PI / 2.4;
+    g.add(ringMesh);
+  }
+  return g;
+}
+function buildCrystal(entry) {
+  const g = new THREE.Group();
+  const lat = entry.lattice_vectors_angstrom || [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  const vecs = lat.map((r) => new THREE.Vector3(r[0], r[1], r[2]));
+  const maxLen = Math.max(...vecs.map((v) => v.length()), 0.001);
+  const s = 1.6 / maxLen;
+  const scaled = vecs.map((v) => v.clone().multiplyScalar(s));
+  const corners = [new THREE.Vector3()];
+  for (let i = 0; i < 3; i++) corners.push(scaled[i].clone());
+  corners.push(scaled[0].clone().add(scaled[1]));
+  corners.push(scaled[0].clone().add(scaled[2]));
+  corners.push(scaled[1].clone().add(scaled[2]));
+  corners.push(scaled[0].clone().add(scaled[1]).add(scaled[2]));
+  const edges = [[0, 1], [0, 2], [0, 3], [1, 4], [1, 5], [2, 4], [2, 6], [3, 5], [3, 6], [4, 7], [5, 7], [6, 7]];
+  const linePts = [];
+  for (const [a, b] of edges) { linePts.push(corners[a], corners[b]); }
+  const lineGeo = new THREE.BufferGeometry().setFromPoints(linePts);
+  g.add(new THREE.LineSegments(lineGeo, new THREE.LineBasicMaterial({ color: 0xaaaaaa })));
+  const sites = entry.cartesian_site_positions_angstrom || [];
+  const species = entry.species_at_sites || [];
+  sites.forEach((p, i) => {
+    const sym = (species[i] || '').replace(/[^A-Za-z]/g, '').slice(0, 2);
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8),
+      new THREE.MeshStandardMaterial({ color: elColor(sym), roughness: 0.5 }));
+    m.position.set(p[0] * s, p[1] * s, p[2] * s);
+    g.add(m);
+  });
+  g.position.y = 0.2;
+  return g;
+}
+function buildSpeciesGeneric(entry) {
+  const g = new THREE.Group();
+  const kingdom = entry.kingdom || '';
+  if (kingdom === 'Plantae') {
+    const t = buildOak();
+    t.scale.setScalar(0.55);
+    g.add(t);
+  } else if (kingdom === 'Fungi') {
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 0.7, 10),
+      new THREE.MeshStandardMaterial({ color: 0xe8dcc8, roughness: 0.9 }));
+    stem.position.y = 0.35;
+    const cap = sph(0.42, new THREE.MeshStandardMaterial({ color: 0xb5542d, roughness: 0.8 }), 1, 0.55, 1);
+    cap.position.y = 0.75;
+    g.add(stem, cap);
+  } else if (kingdom === 'Animalia') {
+    const mat = new THREE.MeshStandardMaterial({ color: 0x8a7a63, roughness: 0.95 });
+    const body = sph(0.5, mat, 1.5, 1, 0.85); body.position.y = 0.72; g.add(body);
+    const head = sph(0.26, mat); head.position.set(0.85, 0.95, 0); g.add(head);
+    for (const [lx, lz] of [[0.45, 0.22], [0.45, -0.22], [-0.45, 0.22], [-0.45, -0.22]]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.72, 8), mat);
+      leg.position.set(lx, 0.36, lz);
+      g.add(leg);
+    }
+    const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.045, 0.6, 6), mat);
+    tail.position.set(-0.82, 0.75, 0); tail.rotation.z = 0.7; g.add(tail);
+  } else if (kingdom === 'Bacteria' || kingdom === 'Archaea') {
+    const mat = new THREE.MeshStandardMaterial({ color: kingdom === 'Bacteria' ? 0x53b06a : 0x9a6ad9, roughness: 0.7 });
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.7, 4, 12), mat);
+    body.rotation.z = Math.PI / 2; body.position.y = 0.25;
+    g.add(body);
+  } else {
+    const blob = sph(0.42, new THREE.MeshStandardMaterial({ color: 0xd9b44a, roughness: 0.7 }), 1.25, 0.8, 1);
+    blob.position.y = 0.35;
+    g.add(blob);
+    for (let i = 0; i < 5; i++) {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.4, 8),
+        new THREE.MeshStandardMaterial({ color: 0xd9b44a, roughness: 0.7 }));
+      const a = (i / 5) * Math.PI * 2;
+      cone.position.set(Math.cos(a) * 0.45, 0.3, Math.sin(a) * 0.45);
+      cone.rotation.z = -Math.cos(a) * 0.9; cone.rotation.x = Math.sin(a) * 0.9;
+      g.add(cone);
+    }
+  }
+  return g;
+}
+async function fetchCatalog(name) {
+  if (CATALOGS[name]) return CATALOGS[name];
+  try {
+    if (name === 'compounds' || name === 'materials-phases') {
+      // probe first part for total count, then fetch all gz parts
+      const first = await (await fetch(`data/${name}/part-00001.json.gz`)).body
+        .pipeThrough(new DecompressionStream('gzip'));
+      const firstJson = JSON.parse(await new Response(first).text());
+      const total = firstJson.meta.count;
+      const nParts = Math.ceil(total / 10000);
+      const map = {};
+      for (const e of firstJson.entries) map[e.id] = e;
+      const rest = await Promise.all(Array.from({ length: nParts - 1 }, (_, i) =>
+        fetch(`data/${name}/part-${String(i + 2).padStart(5, '0')}.json.gz`)
+          .then((r) => r.body.pipeThrough(new DecompressionStream('gzip')))
+          .then((s) => new Response(s).json())));
+      for (const part of rest) for (const e of part.entries) map[e.id] = e;
+      CATALOGS[name] = map;
+      return map;
+    }
+    const j = await (await fetch(`data/${name}.json`)).json();
+    CATALOGS[name] = Object.fromEntries(j.entries.map((e) => [e.id, e]));
+    return CATALOGS[name];
+  } catch (e) {
+    console.warn('fetchCatalog failed', name, e);
+    return null;
+  }
+}
+function makeGenericBody(group, entry) {
+  const box = new THREE.Box3().setFromObject(group);
+  const size = box.getSize(new THREE.Vector3());
+  const r = Math.max(0.08, Math.min(3, Math.max(size.x, size.z) / 2 || size.y / 2));
+  const mass = Math.max(0.05, 1000 * (4 / 3) * Math.PI * r ** 3); // visual-scale density 1000 kg/m^3 (declared)
+  const body = { group, type: 'generic:' + (entry.id || ''), r, centerOff: Math.max(0.05, size.y / 2),
+    mass, invMass: 1 / mass, kinematic: false, rest: 0.2, vel: { x: 0, y: 0, z: 0 }, bounces: 0 };
+  group.userData.body = body;
+  physicsBodies.push(body);
+  return body;
+}
+async function spawnGeneric(catalogName, entryId, point) {
+  const cat = await fetchCatalog(catalogName);
+  const entry = cat && cat[entryId];
+  if (!entry) { logEvent(`${catalogName}/${entryId} not found`); return null; }
+  let group;
+  if (catalogName === 'isotopes') group = buildNucleus(entry);
+  else if (catalogName === 'elements') group = buildElementAtom(entry);
+  else if (catalogName === 'compounds') group = await buildCompound(entry);
+  else if (catalogName === 'exoplanets') group = buildExoplanet(entry);
+  else if (catalogName === 'materials-phases') group = buildCrystal(entry);
+  else if (catalogName === 'species-skeleton') group = buildSpeciesGeneric(entry);
+  else { logEvent(`no generic visual for catalog ${catalogName}`); return null; }
+  shadowify(group);
+  const gy = terrainHeight(point.x);
+  group.position.set(point.x, gy, point.z);
+  if (catalogName === 'isotopes' || catalogName === 'elements' || catalogName === 'exoplanets') {
+    group.position.y = gy + 0.55; // centred visuals hover at nucleus/planet centre height
+  }
+  const label = entry.name || entry.scientific_name || entry.chemical_formula_reduced || entryId;
+  registerEntity(group, catalogName, catalogName, entryId, label, 0.9);
+  makeGenericBody(group, entry);
+  select(group);
+  logEvent(`spawned ${catalogName}/${entryId} (generic visual from catalog data)`);
+  return group;
+}
+// catalog search wiring
+{
+  const sel = document.getElementById('catSelect');
+  const inp = document.getElementById('catSearch');
+  const out = document.getElementById('catResults');
+  const runSearch = async () => {
+    const cat = sel.value, q = inp.value.trim().toLowerCase();
+    if (!q) return;
+    out.innerHTML = '<div style="font-size:11px;color:#9fc0dd">loading catalog…</div>';
+    const map = await fetchCatalog(cat);
+    if (!map) { out.innerHTML = '<div style="font-size:11px">catalog failed to load</div>'; return; }
+    const hits = Object.values(map).filter((e) =>
+      `${e.id} ${e.name || ''} ${e.scientific_name || ''} ${e.molecular_formula || ''} ${e.chemical_formula_reduced || ''}`.toLowerCase().includes(q)).slice(0, 20);
+    out.innerHTML = '';
+    if (!hits.length) { out.innerHTML = '<div style="font-size:11px;color:#9fc0dd">no matches</div>'; return; }
+    for (const hit of hits) {
+      const b = document.createElement('button');
+      b.textContent = `${hit.id} — ${hit.name || hit.scientific_name || hit.chemical_formula_reduced || ''}`;
+      b.onclick = () => spawnGeneric(cat, hit.id, new THREE.Vector3(controls.target.x, 0, controls.target.z));
+      out.appendChild(b);
+    }
+  };
+  document.getElementById('catGo').addEventListener('click', runSearch);
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') runSearch(); });
+}
+
 // ---------- initial world population
 spawn('oak', new THREE.Vector3(-14, 0, -9));
 spawn('oak', new THREE.Vector3(18, 0, -12));
@@ -1204,7 +1512,7 @@ function animate() {
 // Agent/test hook: drive the world programmatically (spawn, inspect, step physics).
 window.__worldsim = {
   THREE, scene, camera, entitiesRoot, elephants, electrons, protons, physicsBodies,
-  spawn, select, terrainHeight,
+  spawn, spawnGeneric, fetchCatalog, select, terrainHeight,
   stepElephant: (group, dt) => updateElephant(group, dt, performance.now() / 1000),
   stepWorld: (seconds, dt = 0.02) => {
     const n = Math.round(seconds / dt);

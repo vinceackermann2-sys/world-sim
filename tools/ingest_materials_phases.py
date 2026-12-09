@@ -27,7 +27,7 @@ attributes in this snapshot and are therefore absent, not zero.
 Run: python tools/ingest_materials_phases.py
 """
 
-import json, lzma, time, urllib.parse, urllib.request
+import gzip, json, time, urllib.parse, urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -217,12 +217,12 @@ def main():
         "notes": "DFT computed crystal phases (ideal 0 K structures), NOT measured material samples: measured densities/conductivities/hardness live in data/materials.json (with conditions) and must not be conflated with these. Functionals: GGA/GGA+U and r2SCAN stability where present. Band gaps not served by this endpoint snapshot.",
     }
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    for old in OUT_DIR.glob("part-*.json.xz"):
+    for old in OUT_DIR.glob("part-*.json.gz"):
         old.unlink()
     for pi in range(0, len(entries), PART_SIZE):
         part_entries = entries[pi:pi + PART_SIZE]
         part_meta = {**global_meta, "part": pi // PART_SIZE + 1, "part_entries": len(part_entries)}
-        with lzma.open(OUT_DIR / f"part-{pi // PART_SIZE + 1:05d}.json.xz", "wt", encoding="utf-8", preset=6) as fh:
+        with gzip.open(OUT_DIR / f"part-{pi // PART_SIZE + 1:05d}.json.gz", "wt", encoding="utf-8", compresslevel=6) as fh:
             json.dump({"meta": part_meta, "entries": part_entries}, fh, indent=1)
     legacy = ROOT / "data" / "materials-phases.json"
     if legacy.exists():
