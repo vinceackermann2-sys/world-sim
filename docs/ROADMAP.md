@@ -107,6 +107,8 @@ docs/RESEARCH.md updated with what was verified and what remains seed.
       species-full; MP crystal snapshot scaled 60->250/element (5,343 phases)
 - [x] v2.6 TRY categorical traits: 66,027 plant species (growth form, woodiness),
       97.7% GBIF-joined via GBIF-corrected public release (CC BY 3.0)
+- [x] v2.10 AmnioteDB traits: 21,322 species (incl. 6,567 reptiles -- first reptile
+      trait coverage), 113,105 median observations, 93.0% GBIF-joined
 - [x] v1.6 PanTHERIA ingested: 5,416 mammal species, 104,306 observations (life-history
       traits w/ published column names; -999 excluded), 93.8% GBIF-joined
 - [x] v1.7 BAAD woody-plant traits: 656 species aggregated (median/min/max/n per variable,

@@ -214,7 +214,7 @@ class TestCatalogsAndWorldAdd(unittest.TestCase):
 
     def test_all_catalogs_nonempty(self):
         for name in ["fields", "particles", "elements", "bodies", "molecules", "materials",
-                     "cells", "organisms", "foods", "foods-sr-legacy", "exoplanets", "isotopes", "materials-phases", "compounds", "species-skeleton", "traits", "traits-pantheria", "traits-baad", "traits-try"]:
+                     "cells", "organisms", "foods", "foods-sr-legacy", "exoplanets", "isotopes", "materials-phases", "compounds", "species-skeleton", "traits", "traits-pantheria", "traits-baad", "traits-try", "traits-amniote"]:
             self.assertGreater(len(self.cats[name]), 0, name)
 
     def test_solar_system_bodies_present(self):
@@ -487,8 +487,8 @@ class TestCompounds(unittest.TestCase):
         cls.comp = cls.cats["compounds"]
 
     def test_count_inchikey_identity(self):
-        # 908,932 delivered: PUG-REST 503 throttling lost most chunks from
-        # ~CID 904200 onward in the 1M run (refetch deferred, documented in meta)
+        # 997,835 after 1M refetch, then tranche toward CID 2M salvaged at
+        # 1,817,835 delivered (PUG 503 gap from ~1832435 deferred, documented in meta)
         self.assertGreaterEqual(len(self.comp), 1800000)
         self.assertEqual(len(self.comp), self.comp.meta["count"])
         keys = [e["inchikey"] for e in self.comp.entries]
@@ -683,6 +683,32 @@ class TestTryTraits(unittest.TestCase):
         self.assertIsNotNone(oak["gbif_key"])
         wood = next(t for t in oak["traits"] if t["trait_id"] == "woodiness")
         self.assertEqual(wood["value"], "woody")
+
+
+class TestAmnioteTraits(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.cats = load_catalogs()
+        cls.am = cls.cats["traits-amniote"]
+
+    def test_amniote_coverage(self):
+        self.assertEqual(len(self.am), 21322)
+        self.assertEqual(len(self.am), self.am.meta["count"])
+        classes = {e["source_ids"]["class"] for e in self.am.entries}
+        self.assertEqual(classes, {"Aves", "Mammalia", "Reptilia"})
+        reptiles = [e for e in self.am.entries if e["source_ids"]["class"] == "Reptilia"]
+        self.assertGreater(len(reptiles), 6000)
+        for e in self.am.entries:
+            for t in e["traits"]:
+                self.assertNotEqual(t["value"], -999)
+        matched = sum(1 for e in self.am.entries if e["gbif_key"])
+        self.assertGreater(matched / len(self.am), 0.9)
+
+    def test_spot_species(self):
+        acc = next(e for e in self.am.entries if e["scientific_name"] == "Accipiter albogularis")
+        mass = next(t for t in acc["traits"] if t["trait_id"] == "adult_body_mass_g")
+        self.assertAlmostEqual(mass["value"], 251.5, delta=0.1)
+        self.assertEqual(mass["unit"], "g")
 
 
 if __name__ == "__main__":
