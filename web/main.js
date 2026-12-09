@@ -391,6 +391,12 @@ const MODEL_TYPES = {
   giraffe: { url: 'assets/models/giraffe.glb', height: 5.1 },
   lion: { url: 'assets/models/lion.glb', height: 1.43 },
   sweet_potato: { url: 'assets/models/sweet_potato/sweet_potato_1k.gltf', height: 0.09 },
+  cow: { url: 'assets/models/cow.glb', height: 1.5 },
+  dog: { url: 'assets/models/dog.glb', height: 0.68 },
+  sheep: { url: 'assets/models/sheep.glb', height: 0.86 },
+  apple: { url: 'assets/models/food_apple_01/food_apple_01_1k.gltf', height: 0.085 },
+  banana: { url: 'assets/models/bananas/bananas_1k.gltf', height: 0.25 },
+  stone: { url: 'assets/models/stone_01/stone_01_1k.gltf', height: 0.6 },
 };
 const modelTemplates = {};
 const modelQueues = {};
@@ -429,6 +435,7 @@ function spawnModelType(type, point) {
     group.position.set(point.x, gy, point.z);
     group.rotation.y = rand() * Math.PI * 2;
     registerEntity(group, type, info.catalog, info.id, info.label, info.ring);
+    makeBody(group, type);
     select(group);
     logEvent(`added ${info.label} (real model) at (${point.x.toFixed(1)}, ${gy.toFixed(1)}, ${point.z.toFixed(1)})`);
     return group;
@@ -623,13 +630,52 @@ const TYPE_INFO = {
   horse: { catalog: 'organisms', id: 'horse', label: 'Domestic horse', ring: 1.6 },
   giraffe: { catalog: 'organisms', id: 'giraffe', label: 'Giraffe', ring: 1.8 },
   lion: { catalog: 'organisms', id: 'lion', label: 'Lion (male)', ring: 1.5 },
+  cow: { catalog: 'organisms', id: 'cow', label: 'Domestic cow', ring: 1.5 },
+  dog: { catalog: 'organisms', id: 'dog', label: 'Domestic dog', ring: 0.6 },
+  sheep: { catalog: 'organisms', id: 'sheep', label: 'Domestic sheep', ring: 0.85 },
+  apple: { catalog: 'foods', id: 'fdc_1750339', label: 'Apple (raw)', ring: 0.35 },
+  banana: { catalog: 'foods', id: 'fdc_1105314', label: 'Banana (raw)', ring: 0.45 },
+  stone: { catalog: 'materials', id: 'stone', label: 'Stone', ring: 0.7 },
   electron: { catalog: 'particles', id: 'electron', label: 'Electron', ring: 0.85 },
   proton: { catalog: 'particles', id: 'proton', label: 'Proton', ring: 0.9 },
   oak: { catalog: 'organisms', id: 'pedunculate_oak', label: 'Pedunculate oak', ring: 1.6 },
   sweet_potato: { catalog: 'foods', id: 'fdc_2346404', label: 'Sweet potato (raw)', ring: 0.8 },
   rock: { catalog: 'materials', id: 'granite', label: 'Granite rock', ring: 0.95 },
 };
-const fallingRocks = [];
+// Collision physics: sphere bodies with catalogued-instance masses.
+// Elephants are kinematic (gait drives them; they push others with real
+// momentum flux but are not pushed back). Trees are static. Everything
+// else dynamic: gravity, ground bounce (per-type restitution), ground
+// friction, pairwise momentum-exchange collisions.
+const physicsBodies = [];
+const BODY_SPECS = {
+  elephant: { r: 1.9, half: 1.7, mass: 4800, kinematic: true, rest: 0.1 },
+  horse: { r: 1.1, half: 1.05, mass: 500, rest: 0.1 },
+  giraffe: { r: 1.5, half: 2.4, mass: 900, rest: 0.1 },
+  lion: { r: 0.85, half: 0.7, mass: 180, rest: 0.15 },
+  cow: { r: 1.15, half: 0.95, mass: 600, rest: 0.1 },
+  dog: { r: 0.34, half: 0.32, mass: 20, rest: 0.2 },
+  sheep: { r: 0.55, half: 0.5, mass: 60, rest: 0.15 },
+  oak: { r: 0.6, half: 3.0, mass: Infinity, rest: 0.2 },
+  rock: { r: 0.55, half: 0.5, mass: 900, rest: 0.25 },
+  stone: { r: 0.45, half: 0.4, mass: 500, rest: 0.25 },
+  apple: { r: 0.06, half: 0.05, mass: 0.18, rest: 0.3 },
+  banana: { r: 0.14, half: 0.1, mass: 0.12, rest: 0.2 },
+  sweet_potato: { r: 0.16, half: 0.08, mass: 0.2, rest: 0.2 },
+};
+function makeBody(group, type) {
+  const spec = BODY_SPECS[type];
+  if (!spec) return null;
+  const body = {
+    group, type, r: spec.r, centerOff: spec.half, mass: spec.mass,
+    invMass: (spec.kinematic || !isFinite(spec.mass)) ? 0 : 1 / spec.mass,
+    kinematic: !!spec.kinematic, rest: spec.rest,
+    vel: { x: 0, y: 0, z: 0 }, bounces: 0,
+  };
+  group.userData.body = body;
+  physicsBodies.push(body);
+  return body;
+}
 function spawn(type, point) {
   const info = TYPE_INFO[type];
   if (MODEL_TYPES[type]) return spawnModelType(type, point);
@@ -665,6 +711,7 @@ function spawn(type, point) {
     group.userData.sim = sim;
     group.userData.parts = { inner, legs, head: null, tail: null };
     elephants.push(group);
+    makeBody(group, 'elephant'); // kinematic body for collision response
   } else if (type === 'electron') {
     group = buildElectron();
     group.position.set(point.x, gy + 1.4, point.z);
@@ -689,10 +736,10 @@ function spawn(type, point) {
     registerEntity(group, type, info.catalog, info.id, info.label, info.ring);
   }
   if (type === 'rock') {
-    // dropped rocks: real gravity fall + bounce (restitution 0.25 declared for granite on turf/soil)
+    // dropped rocks: gravity fall + bounce via the shared physics bodies
     group.position.y += 1.2;
     group.userData.sim = { vy: 0, bounces: 0, settled: false };
-    fallingRocks.push(group);
+    makeBody(group, 'rock');
   }
   select(group);
   logEvent(`added ${info.label} at (${point.x.toFixed(1)}, ${gy.toFixed(1)}, ${point.z.toFixed(1)})`);
@@ -1001,23 +1048,91 @@ function updateElectron(group, dt, tNow) {
     group.position.y = sim.base.y + 0.12 * Math.sin(tNow * 1.3);
   }
 }
-function updateFallingRock(group, dt) {
-  const sim = group.userData.sim;
-  if (!sim || sim.settled) return;
-  sim.vy -= G * dt;
-  group.position.y += sim.vy * dt;
-  const ground = terrainHeight(group.position.x);
-  if (group.position.y <= ground) {
-    group.position.y = ground;
-    const impact = Math.abs(sim.vy);
-    if (impact > 1.2) {
-      sim.vy = impact * 0.25;
-      sim.bounces++;
-      if (sim.bounces === 1) logEvent(`rock impact ${impact.toFixed(2)} m/s (restitution 0.25 declared)`);
-    } else {
-      sim.vy = 0; sim.settled = true;
-      const idx = fallingRocks.indexOf(group);
-      if (idx >= 0) fallingRocks.splice(idx, 1);
+function bodyCenter(b) {
+  const p = b.group.position;
+  return { x: p.x, y: p.y + b.centerOff, z: p.z };
+}
+function stepPhysics(dt) {
+  // sync kinematic (elephant) velocities from the gait sim
+  for (const b of physicsBodies) {
+    if (b.kinematic) {
+      const s = b.group.userData.sim;
+      b.vel.x = s ? s.vx : 0;
+      b.vel.y = s && !s.supported ? (s.vy || 0) : 0;
+      b.vel.z = 0;
+    }
+  }
+  // integrate dynamic bodies: gravity, ground contact, bounce, friction
+  for (const b of physicsBodies) {
+    if (b.kinematic || b.invMass === 0) continue;
+    const pos = b.group.position;
+    b.vel.y -= G * dt;
+    pos.x += b.vel.x * dt;
+    pos.y += b.vel.y * dt;
+    pos.z += b.vel.z * dt;
+    const ground = terrainHeight(pos.x);
+    if (pos.y < ground) {
+      pos.y = ground;
+      if (b.vel.y < 0) {
+        const impact = -b.vel.y;
+        if (impact > 1.2) {
+          b.vel.y = impact * b.rest;
+          b.bounces++;
+          if (b.type === 'rock' && b.bounces === 1) {
+            logEvent(`rock impact ${impact.toFixed(2)} m/s (restitution ${b.rest} declared)`);
+            if (b.group.userData.sim) b.group.userData.sim.bounces = b.bounces;
+          }
+        } else {
+          b.vel.y = 0;
+        }
+      }
+      const fr = Math.exp(-4 * dt); // ground friction damping
+      b.vel.x *= fr; b.vel.z *= fr;
+      if (Math.abs(b.vel.x) < 0.02) b.vel.x = 0;
+      if (Math.abs(b.vel.z) < 0.02) b.vel.z = 0;
+    }
+  }
+  // pairwise sphere collisions: positional separation + momentum impulse
+  for (let i = 0; i < physicsBodies.length; i++) {
+    for (let j = i + 1; j < physicsBodies.length; j++) {
+      const a = physicsBodies[i], b = physicsBodies[j];
+      const totalInv = a.invMass + b.invMass;
+      if (totalInv === 0) continue;
+      const ca = bodyCenter(a), cb = bodyCenter(b);
+      const dx = cb.x - ca.x, dy = cb.y - ca.y, dz = cb.z - ca.z;
+      const minDist = a.r + b.r;
+      const dist2 = dx * dx + dy * dy + dz * dz;
+      if (dist2 >= minDist * minDist || dist2 < 1e-12) continue;
+      const dist = Math.sqrt(dist2);
+      const nx = dx / dist, ny = dy / dist, nz = dz / dist;
+      const pen = Math.min(minDist - dist, 0.08); // capped: overlapping spawns separate gradually, never explosively
+      for (const [body, sign] of [[a, -1], [b, 1]]) {
+        const p = body.group.position;
+        const w = body.invMass / totalInv;
+        p.x += sign * nx * pen * w;
+        p.y += sign * ny * pen * w;
+        p.z += sign * nz * pen * w;
+      }
+      const relVel = (b.vel.x - a.vel.x) * nx + (b.vel.y - a.vel.y) * ny + (b.vel.z - a.vel.z) * nz;
+      if (relVel < 0) {
+        const e = Math.min(a.rest, b.rest);
+        const impulse = -(1 + e) * relVel / totalInv;
+        a.vel.x -= nx * impulse * a.invMass; a.vel.y -= ny * impulse * a.invMass; a.vel.z -= nz * impulse * a.invMass;
+        b.vel.x += nx * impulse * b.invMass; b.vel.y += ny * impulse * b.invMass; b.vel.z += nz * impulse * b.invMass;
+        if ((a.type === 'rock' || b.type === 'rock') && -relVel > 0.5) {
+          logEvent(`collision ${a.type} x ${b.type} (closing speed ${(-relVel).toFixed(2)} m/s)`);
+        }
+      }
+    }
+  }
+  // post-collision ground clamp for dynamic bodies
+  for (const b of physicsBodies) {
+    if (b.kinematic || b.invMass === 0) continue;
+    const p = b.group.position;
+    const g = terrainHeight(p.x);
+    if (p.y < g) {
+      p.y = g;
+      if (b.vel.y < 0) b.vel.y = 0;
     }
   }
 }
@@ -1069,7 +1184,7 @@ function animate() {
   for (const g of elephants) updateElephant(g, dt, t);
   for (const g of electrons) updateElectron(g, dt, t);
   for (const g of protons) updateProton(g, dt, t);
-  for (const g of [...fallingRocks]) updateFallingRock(g, dt);
+  stepPhysics(dt);
   if (selected) {
     const p = selected.position;
     const gy = selected.userData.entity.type === 'electron' || selected.userData.entity.type === 'proton'
@@ -1088,9 +1203,16 @@ function animate() {
 }
 // Agent/test hook: drive the world programmatically (spawn, inspect, step physics).
 window.__worldsim = {
-  THREE, scene, camera, entitiesRoot, elephants, electrons, protons,
+  THREE, scene, camera, entitiesRoot, elephants, electrons, protons, physicsBodies,
   spawn, select, terrainHeight,
   stepElephant: (group, dt) => updateElephant(group, dt, performance.now() / 1000),
+  stepWorld: (seconds, dt = 0.02) => {
+    const n = Math.round(seconds / dt);
+    for (let i = 0; i < n; i++) {
+      for (const g of elephants) updateElephant(g, dt, performance.now() / 1000);
+      stepPhysics(dt);
+    }
+  },
   catalogs: CATALOGS,
 };
 animate();
