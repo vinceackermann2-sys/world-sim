@@ -248,5 +248,105 @@
   "bytes": 873924,
   "source_url": "https://www.innerscene.com/tools/library/3d-parts/domestic-rabbit-d5cbd890",
   "description": "Domestic rabbit. Overall size 0.416 x 0.198 x 0.340 m; original unbranded model. Overall 416 x 198 x 340 mm."
+ },
+ {
+  "term": "trout fish",
+  "file": "trout.glb",
+  "source_id": "rainbow-trout-swimming-66b2c1b3",
+  "title": "Rainbow trout, swimming",
+  "license": "CC0-1.0",
+  "bytes": 445528,
+  "source_url": "https://www.innerscene.com/tools/library/3d-parts/rainbow-trout-swimming-66b2c1b3",
+  "description": "Rainbow trout, swimming (about 400 mm): own sculpted body with natural colouring, eyes and fins. Generic, no labels or text. Overall 440 x 76 x 151 mm. Overall 440 x 76 x 151 mm."
+ },
+ {
+  "term": "shark",
+  "file": "shark.glb",
+  "source_id": "great-white-shark-cac46e87",
+  "title": "Great white shark",
+  "license": "CC0-1.0",
+  "bytes": 3515352,
+  "source_url": "https://www.innerscene.com/tools/library/3d-parts/great-white-shark-cac46e87",
+  "description": "Great white shark (Carcharodon carcharias). Original generalized adult study model. Nominal reference target: total length 4.8 m. Measured on this model: total length snout to caudal tip 4.89 m. Overall posed size (length x width x height) 4.89 x 2.00 x 1.65 m. The posed bounding box differs from bi"
+ },
+ {
+  "term": "frog",
+  "file": "frog.glb",
+  "source_id": "tree-frog-on-a-leaf-1353a688",
+  "title": "Tree frog on a leaf",
+  "license": "CC0-1.0",
+  "bytes": 12254356,
+  "source_url": "https://www.innerscene.com/tools/library/3d-parts/tree-frog-on-a-leaf-1353a688",
+  "description": "Red-eyed tree frog (adult female, 66 mm snout to vent) sitting upright on a broad green leaf: bright green back with tiny pale dots, blue flanks with cream bars, cream belly, large glossy red eyes with vertical black pupils, slender limbs with orange hands and feet and round toe pads gripping the le"
+ },
+ {
+  "term": "owl bird",
+  "file": "owl.glb",
+  "source_id": "owl-d696472a",
+  "title": "Owl",
+  "license": "CC0-1.0",
+  "bytes": 20671040,
+  "source_url": "https://www.innerscene.com/tools/library/3d-parts/owl-d696472a",
+  "description": "Owl. Overall size 0.408 x 0.212 x 0.513 m; original unbranded model. Overall 408 x 212 x 513 mm."
+ },
+ {
+  "term": "penguin",
+  "file": "penguin.glb",
+  "source_id": "penguin-84eb10ed",
+  "title": "Penguin",
+  "license": "CC0-1.0",
+  "bytes": 16324332,
+  "source_url": "https://www.innerscene.com/tools/library/3d-parts/penguin-84eb10ed",
+  "description": "Penguin. Overall size 0.407 x 0.473 x 0.900 m; original unbranded model. Overall 407 x 473 x 900 mm."
+ },
+ {
+  "term": "dolphin",
+  "file": "dolphin.glb",
+  "source_id": "spinner-dolphin-748df9f8",
+  "title": "Spinner dolphin",
+  "license": "CC0-1.0",
+  "bytes": 2074432,
+  "source_url": "https://www.innerscene.com/tools/library/3d-parts/spinner-dolphin-748df9f8",
+  "description": "Spinner dolphin 2 m: slender body with long thin beak, dark cape, grey flanks and white belly, upright dorsal fin and notched flukes. Generic, approximate anatomy. Overall 2000 x 622 x 589 mm. Overall 2 x 0.6 x 0.6 m."
+ },
+ {
+  "term": "honey bee",
+  "file": "bee.glb",
+  "source_id": "honeybee-767e99ef",
+  "title": "Honeybee",
+  "license": "CC0-1.0",
+  "bytes": 10172660,
+  "source_url": "https://www.innerscene.com/tools/library/3d-parts/honeybee-767e99ef",
+  "description": "Western honeybee worker (Apis mellifera). Original generalized adult study model. Nominal reference target: body length 14 mm. Measured on this model: body length 13.5 mm; length including antennae and legs 19.4 mm. Overall posed size (length x width x height) 19.4 x 13.8 x 8.2 mm. The posed boundin"
+ },
+ {
+  "term": "octopus",
+  "file": "octopus.glb",
+  "source_id": "common-octopus-4f346789",
+  "title": "Common octopus",
+  "license": "CC0-1.0",
+  "bytes": 5815632,
+  "source_url": "https://www.innerscene.com/tools/library/3d-parts/common-octopus-4f346789",
+  "description": "Common octopus (Octopus vulgaris). Original generalized adult study model. Nominal reference target: mantle plus longest arm length 800 mm. Measured on this model: mantle tip to farthest arm tip 802.2 mm. Overall posed size (length x width x height) 720.4 x 769.3 x 175.9 mm. The posed bounding box d"
+ },
+ {
+  "term": "eagle bird",
+  "file": "eagle.glb",
+  "source_id": "bald-eagle-perched-5a94c94c",
+  "title": "Bald eagle perched",
+  "license": "CC0-1.0",
+  "bytes": 17389560,
+  "source_url": "https://www.innerscene.com/tools/library/3d-parts/bald-eagle-perched-5a94c94c",
+  "description": "Bald eagle perched. Overall size 0.701 x 0.277 x 0.699 m; original unbranded model. Overall 701 x 277 x 699 mm."
+ },
+ {
+  "term": "monarch butterfly insect",
+  "file": "butterfly.glb",
+  "source_id": "monarch-butterfly-female-71aa6636",
+  "title": "Monarch butterfly female",
+  "license": "CC0-1.0",
+  "bytes": 9008452,
+  "source_url": "https://www.innerscene.com/tools/library/3d-parts/monarch-butterfly-female-71aa6636",
+  "description": "Monarch butterfly female (Danaus plexippus). Original generalized adult study model. Nominal reference target: open wingspan 100 mm. Measured on this model: open wingspan 98.1 mm. Overall posed size (length x width x height) 51.3 x 98.1 x 18.4 mm. The posed bounding box differs from biological body,"
  }
 ]

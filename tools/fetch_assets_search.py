@@ -21,7 +21,8 @@ MAX_BYTES = 25 * 1024 * 1024
 BAD_TITLE_WORDS = ('statue', 'cake', 'toy', 'head relief', 'figurine', 'plush',
                    'blind', 'roller', 'chair', 'coat', 'hanger', 'heater', 'soup',
                    'asteroid', 'wind', 'lamp', 'costume', 'onesie', 'towel',
-                   'hutch', 'cage', 'coop', 'risotto', 'plate', 'dish', 'recipe', 'cooked')
+                   'hutch', 'cage', 'coop', 'risotto', 'plate', 'dish', 'recipe', 'cooked',
+                   'valve', 'gearbox')
 
 # term -> destination filename. Terms are search queries, chosen to find
 # whole-organism / whole-object models on Innerscene.
@@ -50,6 +51,16 @@ TERMS = {
     'pumpkin vegetable': 'pumpkin.glb',
     'bread loaf': 'bread.glb',
     'cheese wheel': 'cheese.glb',
+    'trout fish': 'trout.glb',
+    'shark': 'shark.glb',
+    'frog': 'frog.glb',
+    'owl bird': 'owl.glb',
+    'penguin': 'penguin.glb',
+    'dolphin': 'dolphin.glb',
+    'monarch butterfly insect': 'butterfly.glb',
+    'honey bee': 'bee.glb',
+    'octopus': 'octopus.glb',
+    'eagle bird': 'eagle.glb',
 }
 
 

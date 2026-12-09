@@ -26,6 +26,18 @@ Scots pine, Japanese maple, oil palm, crabapple — see `assets/manifest.json`
 for per-file source IDs, titles, licenses, and sizes. Wrong-pick lessons are
 encoded in the tool's BAD_TITLE_WORDS filter (statues/blinds/coats/raisins…).
 
+Second batch 2026-12-09 via `tools/fetch_assets_search.py` (CC0): rainbow
+trout, great white shark, red-eyed tree frog (on a leaf — leaf is part of the
+model), owl, penguin (sized to king penguin), spinner dolphin, monarch
+butterfly (female; first search picked an industrial butterfly *valve* —
+rejected and refetched with `valve`/`gearbox` added to BAD_TITLE_WORDS),
+honey bee worker, common octopus, bald eagle (perched). Aquatic species
+(trout/shark/dolphin/octopus) rest on the terrain until water bodies exist;
+bee/butterfly are spawned at true scale (zoom to see them); owl/penguin
+source models carry no species name, so their organisms.json ranges are
+labelled as scale references, not identifications. See
+`assets/manifest.json` for per-file source IDs/titles/sizes.
+
 Procedural (code-generated in `web/main.js`, no external asset): electron/proton
 visualisations (symbolic scale — real particles are pointlike/confined), and
 the oak/elephant/sweet-potato fallbacks used only if a GLB fails to load. (Poly Haven's own tree GLBs were rejected: the 1k bundle references

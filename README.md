@@ -66,7 +66,7 @@ the electron's slowed field motion are declared exaggerations in the inspector.
 ```bash
 git clone https://github.com/vinceackermann2-sys/world-sim.git
 cd world-sim
-python -m unittest discover -s tests -v   # 69 tests: CIAAW regimes, atom building, orbits, scenes, fields, assets, exoplanets, isotopes, foods, materials phases, compounds, species, traits
+python -m unittest discover -s tests -v   # 70 tests: CIAAW regimes, atom building, orbits, scenes, fields, assets, exoplanets, isotopes, foods, materials phases, compounds, species, traits
 python -m worldsim counts                  # catalog sizes + sources
 python -m worldsim describe particles electron   # drag one in, see exactly what it is
 python -m worldsim scene elephant          # elephant on grass: walks, ledge, falls, lands

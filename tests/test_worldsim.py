@@ -1,5 +1,6 @@
 """Tests: run from repo root with  python -m unittest discover -s tests -v"""
 
+import json
 import math
 import unittest
 from pathlib import Path
@@ -342,6 +343,26 @@ class TestAssets(unittest.TestCase):
         self.assertIn("CC0", text)
         self.assertIn("african-elephant.glb", text)
         self.assertIn("grass-clump.glb", text)
+
+    def test_fish_bird_insect_asset_batch_present(self):
+        root = Path(__file__).resolve().parent.parent / "assets" / "models"
+        new_files = {"trout.glb": "rainbow_trout", "shark.glb": "great_white_shark",
+                     "frog.glb": "red_eyed_tree_frog", "owl.glb": "owl",
+                     "penguin.glb": "king_penguin", "dolphin.glb": "spinner_dolphin",
+                     "butterfly.glb": "monarch_butterfly", "bee.glb": "honeybee",
+                     "octopus.glb": "common_octopus", "eagle.glb": "bald_eagle"}
+        orgs = load_catalogs()["organisms"]
+        for fname, oid in new_files.items():
+            p = root / fname
+            self.assertTrue(p.exists(), f"{fname} missing (see ASSETS.md)")
+            self.assertEqual(p.read_bytes()[:4], b"glTF", fname)
+            self.assertGreater(p.stat().st_size, 100_000, fname)
+            self.assertEqual(orgs.get(oid)["asset_model"], f"assets/models/{fname}", oid)
+            self.assertGreater(orgs.get(oid)["asset_height_m"], 0, oid)
+        # wrong-pick guard: butterfly.glb must not be the industrial valve model
+        manifest = json.loads((Path(__file__).resolve().parent.parent / "assets" / "manifest.json").read_text(encoding="utf-8"))
+        bf = next(m for m in manifest if m["file"] == "butterfly.glb")
+        self.assertNotIn("valve", (bf.get("title") or "").lower(), bf)
 
     def test_grass_clump_asset_present(self):
         p = Path(__file__).resolve().parent.parent / "assets" / "models" / "grass-clump.glb"

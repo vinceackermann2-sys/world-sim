@@ -114,6 +114,9 @@ docs/RESEARCH.md updated with what was verified and what remains seed.
       trait coverage), 113,105 median observations, 93.0% GBIF-joined
 - [x] v3.3 AnAge traits: 4,645 species (806 fish, 181 amphibians, invertebrates --
       first trait coverage for those groups), 22,966 observations, 96.0% GBIF-joined
+- [x] v3.4 real-GLB batch 2: trout, shark, frog, owl, penguin, dolphin, butterfly,
+      bee, octopus, eagle (CC0 via automated search; valve wrong-pick rejected
+      by BAD_TITLE_WORDS guard + test)
 - [x] v1.6 PanTHERIA ingested: 5,416 mammal species, 104,306 observations (life-history
       traits w/ published column names; -999 excluded), 93.8% GBIF-joined
 - [x] v1.7 BAAD woody-plant traits: 656 species aggregated (median/min/max/n per variable,
