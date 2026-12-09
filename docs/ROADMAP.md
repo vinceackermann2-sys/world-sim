@@ -73,6 +73,8 @@ docs/RESEARCH.md updated with what was verified and what remains seed.
       and per-element caps above 5,000)
 - [x] v2.2 MP extended to all 118 elements, nsites<=512: 132,612 phases (86% of the
       154,387-structure endpoint; remainder is nsites>512 cells + beyond-cap orderings)
+- [x] v2.4 MP near-complete: 20,000/element, nsites<=1024 -> 154,384 phases
+      (only 3 structures short of the endpoint's reported 154,387)
 - Interaction potentials registry (LJ, Buckingham, Morse, EAM) with validity domains
 - Reaction edges with ΔG/barrier/conditions (reactivity as graph, not scalar)
 
