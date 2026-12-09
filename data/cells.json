@@ -1,0 +1,16 @@
+{
+  "meta": {
+    "name": "cells",
+    "level": 5,
+    "source": "Standard cell-biology references (Alberts et al., Molecular Biology of the Cell). Seed archetypes; the millions of real cell types are represented by (kind, organelle-set, size, metabolism) parameters rather than enumerated. See docs/ARCHITECTURE.md.",
+    "units": {"diameter_um_range": "micrometres"},
+    "notes": "Cell TYPES here are archetypes. Humans alone have 200+ recognised cell types (Cell Ontology). Organelle entries are composable parts with their own types planned in Phase 3."
+  },
+  "entries": [
+    {"id": "animal_cell", "name": "Generic animal cell", "kind": "eukaryotic", "diameter_um_range": [10, 30], "nucleus": true, "organelles": ["nucleus", "mitochondria", "ribosomes", "endoplasmic_reticulum", "golgi_apparatus", "lysosomes", "cytoskeleton", "plasma_membrane"], "cell_wall": false, "chloroplasts": false, "metabolism": "aerobic respiration (typical)"},
+    {"id": "plant_cell", "name": "Generic plant cell", "kind": "eukaryotic", "diameter_um_range": [10, 100], "nucleus": true, "organelles": ["nucleus", "mitochondria", "ribosomes", "endoplasmic_reticulum", "golgi_apparatus", "chloroplasts", "central_vacuole", "cytoskeleton", "plasma_membrane"], "cell_wall": true, "chloroplasts": true, "metabolism": "photosynthesis + aerobic respiration"},
+    {"id": "bacterial_cell", "name": "Generic bacterium", "kind": "prokaryotic", "diameter_um_range": [0.5, 5], "nucleus": false, "organelles": ["ribosomes", "plasma_membrane", "cell_wall", "nucleoid_no_membrane"], "cell_wall": true, "chloroplasts": false, "metabolism": "highly variable (aerobic, anaerobic, photosynthetic, chemosynthetic)"},
+    {"id": "red_blood_cell", "name": "Human red blood cell (erythrocyte)", "kind": "eukaryotic_specialised", "diameter_um_range": [6, 8], "nucleus": false, "organelles": ["plasma_membrane", "cytoskeleton_hemoglobin_rich_cytoplasm"], "cell_wall": false, "chloroplasts": false, "lifespan_days": 120, "notes": "no nucleus, no mitochondria -- specialised for oxygen transport; loses organelles maturing"},
+    {"id": "neuron", "name": "Human neuron (generic)", "kind": "eukaryotic_specialised", "nucleus": true, "organelles": ["nucleus", "mitochondria", "ribosomes", "endoplasmic_reticulum", "golgi_apparatus", "cytoskeleton", "plasma_membrane", "axon_with_myelin_optional"], "cell_wall": false, "chloroplasts": false, "notes": "electrically excitable; shapes range microns to >1 m (axon length) -- diameter alone is not a size"}
+  ]
+}

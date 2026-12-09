@@ -1,0 +1,18 @@
+{
+  "meta": {
+    "name": "materials",
+    "level": 4,
+    "source": "Standard reference values (CRC/NIST/MatWeb-type handbooks), rounded. Seed set.",
+    "units": {"density_kg_m3": "kg/m^3", "melt_k": "K", "thermal_conductivity_w_m_k": "W/(m*K)", "specific_heat_j_kg_k": "J/(kg*K)"},
+    "notes": "CRITICAL: material properties depend on purity, microstructure, temperature and processing. Entries give typical room-temperature pure/single-phase values; ranges where the spread is the honest answer."
+  },
+  "entries": [
+    {"id": "water_liquid", "name": "Water (liquid)", "density_kg_m3": 997.0, "density_note": "at 25 C; 1000 at 4 C", "melt_k": 273.15, "boil_k": 373.15, "specific_heat_j_kg_k": 4184, "thermal_conductivity_w_m_k": 0.606},
+    {"id": "iron", "name": "Iron (pure)", "density_kg_m3": 7874, "melt_k": 1811, "specific_heat_j_kg_k": 449, "thermal_conductivity_w_m_k": 80.4},
+    {"id": "copper", "name": "Copper (pure)", "density_kg_m3": 8960, "melt_k": 1357.77, "specific_heat_j_kg_k": 385, "thermal_conductivity_w_m_k": 401},
+    {"id": "aluminium", "name": "Aluminium (pure)", "density_kg_m3": 2700, "melt_k": 933.47, "specific_heat_j_kg_k": 897, "thermal_conductivity_w_m_k": 237},
+    {"id": "silicon", "name": "Silicon", "density_kg_m3": 2329, "melt_k": 1687, "specific_heat_j_kg_k": 705, "thermal_conductivity_w_m_k": 149, "notes": "semiconductor; conductivity strongly doping-dependent"},
+    {"id": "oak_wood", "name": "Oak wood", "density_kg_m3_range": [650, 800], "specific_heat_j_kg_k": 2400, "thermal_conductivity_w_m_k": 0.17, "notes": "biological material: density varies by species/season/moisture - range is the value"},
+    {"id": "soda_lime_glass", "name": "Soda-lime glass", "density_kg_m3": 2500, "specific_heat_j_kg_k": 840, "thermal_conductivity_w_m_k": 1.0, "notes": "amorphous solid; softens over a range instead of a sharp melt point"}
+  ]
+}

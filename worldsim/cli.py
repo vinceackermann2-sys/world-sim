@@ -1,0 +1,54 @@
+"""Command-line interface: ``python -m worldsim <command> ...``"""
+
+import argparse
+import json
+import sys
+
+from .catalog import load_catalogs
+from .world import World
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="worldsim", description="world-sim: a hierarchical true-to-physics world simulator")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_list = sub.add_parser("list", help="list catalog entries")
+    p_list.add_argument("catalog")
+
+    p_info = sub.add_parser("info", help="show one catalog entry as JSON")
+    p_info.add_argument("catalog")
+    p_info.add_argument("entry_id")
+
+    p_counts = sub.add_parser("counts", help="entry counts per catalog")
+
+    p_demo = sub.add_parser("demo", help="run the cross-scale demo")
+
+    args = parser.parse_args(argv)
+    catalogs = load_catalogs()
+
+    if args.command == "list":
+        cat = catalogs[args.catalog]
+        for e in cat.entries:
+            print(f"{e['id']:<24} {e.get('name', '')}")
+        return 0
+    if args.command == "info":
+        print(json.dumps(catalogs[args.catalog].get(args.entry_id), indent=2))
+        return 0
+    if args.command == "counts":
+        for name, cat in catalogs.items():
+            print(f"{name:<12} {len(cat)}  ({cat.meta.get('source', 'no source recorded')})")
+        return 0
+    if args.command == "demo":
+        import importlib.util
+        from pathlib import Path
+
+        demo_path = Path(__file__).resolve().parent.parent / "examples" / "demo.py"
+        spec = importlib.util.spec_from_file_location("worldsim_demo", demo_path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module.main()
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

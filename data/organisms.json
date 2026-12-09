@@ -1,0 +1,17 @@
+{
+  "meta": {
+    "name": "organisms",
+    "level": 6,
+    "source": "Seed examples from standard reference values. Full coverage (>2.2M accepted extant species in Catalogue of Life 2025; ~8.7M estimated eukaryotes, most undescribed) comes from Catalogue of Life / GBIF ingestion into a TraitObservation store -- Phase 3, docs/ROADMAP.md. Nothing about this seed set should be read as 'the species list'.",
+    "units": {"typical_mass_kg_range": "kg (adult, typical range)", "lifespan_years_range": "years (typical/max varies; see notes)"},
+    "notes": "Mass and lifespan are RANGES: sex, breed/cultivar, environment and measurement sample change them. A simulator must sample or parameterise, never use a single pretended-exact number."
+  },
+  "entries": [
+    {"id": "human", "name": "Human", "scientific_name": "Homo sapiens", "taxonomy": {"domain": "Eukarya", "kingdom": "Animalia", "phylum": "Chordata", "class": "Mammalia", "order": "Primates", "family": "Hominidae", "genus": "Homo", "species": "H. sapiens"}, "typical_mass_kg_range": [40, 100], "lifespan_years_range": [70, 85], "cell_count_approx": 3.7e13, "cell_type": "animal_cell", "notes": "mass range is adult population spread, not uncertainty on one person"},
+    {"id": "pedunculate_oak", "name": "Pedunculate oak", "scientific_name": "Quercus robur", "taxonomy": {"domain": "Eukarya", "kingdom": "Plantae", "order": "Fagales", "family": "Fagaceae", "genus": "Quercus", "species": "Q. robur"}, "typical_mass_kg_range": [1000, 10000], "lifespan_years_range": [300, 1000], "cell_type": "plant_cell", "notes": "tree; mass dominated by non-living heartwood -- 'cells' is not a useful count for a tree"},
+    {"id": "sweet_potato_plant", "name": "Sweet potato (plant)", "scientific_name": "Ipomoea batatas", "taxonomy": {"domain": "Eukarya", "kingdom": "Plantae", "order": "Solanales", "family": "Convolvulaceae", "genus": "Ipomoea", "species": "I. batatas"}, "cell_type": "plant_cell", "food_entry": "sweet_potato_raw", "notes": "the edible root tuber is catalogued as a base food in foods.json"},
+    {"id": "house_mouse", "name": "House mouse", "scientific_name": "Mus musculus", "taxonomy": {"domain": "Eukarya", "kingdom": "Animalia", "phylum": "Chordata", "class": "Mammalia", "order": "Rodentia", "family": "Muridae", "genus": "Mus", "species": "M. musculus"}, "typical_mass_kg_range": [0.012, 0.03], "lifespan_years_range": [1, 3], "cell_type": "animal_cell"},
+    {"id": "escherichia_coli", "name": "E. coli", "scientific_name": "Escherichia coli", "taxonomy": {"domain": "Bacteria", "phylum": "Pseudomonadota", "class": "Gammaproteobacteria", "order": "Enterobacterales", "family": "Enterobacteriaceae", "genus": "Escherichia", "species": "E. coli"}, "typical_mass_kg_range": [2.8e-16, 2.8e-16], "cell_type": "bacterial_cell", "notes": "~1 pg wet mass per cell; divides every ~20 min in rich conditions"},
+    {"id": "baker_yeast", "name": "Baker's yeast", "scientific_name": "Saccharomyces cerevisiae", "taxonomy": {"domain": "Eukarya", "kingdom": "Fungi", "phylum": "Ascomycota", "genus": "Saccharomyces", "species": "S. cerevisiae"}, "cell_type": "animal_cell", "notes": "single-celled fungus; cell_type is the eukaryotic archetype (has nucleus, mitochondria, vacuole) -- fungi get their own archetype in Phase 3", "cell_type_note": "eukaryotic archetype, not animal-specific"}
+  ]
+}

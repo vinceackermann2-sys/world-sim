@@ -1,0 +1,84 @@
+# Roadmap
+
+Phases are gated by tests and audits, not dates. Each phase ends with:
+datasets pinned + sourced, invariants validated, physics tests green,
+docs/RESEARCH.md updated with what was verified and what remains seed.
+
+## Phase 0 — Foundation (this commit)
+- [x] Repo, license, README, architecture/physics/research docs
+- [x] Python reference engine: constants (CODATA 2022), law registry v1,
+      catalog loader, atom/molecule builders, World placement API,
+      Newtonian N-body, 1-D diffusion with stability guard
+- [x] Seed catalogs: particles (24 types incl. composites + labelled hypotheticals),
+      elements (all 118, CIAAW saw_kind regimes), solar-system bodies
+      (Sun, 8 planets, Moon, 2 dwarfs), molecules/materials/cells/organisms/foods seeds
+- [x] 22 tests (CIAAW regime counts, charge/mass bookkeeping, orbital mechanics,
+      energy drift, diffusion conservation) + cross-scale demo
+- [x] Biology research audit: COL >2.2M species, USDA FDC semantics, Chave allometry law + test
+
+## Phase 1 — Audit & quantity envelope
+- Particles audited line-by-line vs PDG 2024 listings (masses, lifetimes, limits)
+- Quantity envelope schema (value+unit+uncertainty+kind+method+conditions+source)
+  adopted dataset-by-dataset; JSON Schema validation in CI
+- Elements regenerated from CIAAW/IUPAC canonical tables (replacing seed compilation);
+  isotope table v1 from AME2020/NUBASE2020 for stable+primordial nuclides (286)
+
+## Phase 2 — Chemistry & materials at scale
+- Molecules: PubChem CID ingestion (RefChem subset first), InChIKey identity,
+  computed vs measured per-field kind; NIST WebBook thermochemistry for small species
+- Materials: Materials Project/OQMD crystal phases (pinned versions, functional tags,
+  license firewall: MP core CC-BY / GNoME CC-BY-NC segregated; AFLOW excluded unless cleared)
+  + measured MaterialSample records with conditions
+- Interaction potentials registry (LJ, Buckingham, Morse, EAM) with validity domains
+- Reaction edges with ΔG/barrier/conditions (reactivity as graph, not scalar)
+
+## Phase 3 — Life at scale ("every animal, tree, food" — honestly)
+- Species: Catalogue of Life (>2.2M accepted extant species, CC BY 4.0; COL XR monthly)
+  / GBIF Backbone (legacy frozen 2023 — pin versions, never hardcode taxon keys)
+  ingestion into a long-form TraitObservation store; ~8.7M estimated eukaryotes
+  (Mora et al.) — most undescribed, so coverage is versioned, never "complete".
+  Names ≠ species (COL 5.47M name usages incl. synonyms); OTUs ≠ Linnaean species.
+- IUCN status (~180k assessed): licence-gated — commercial Red List use needs
+  prior IUCN consent; store category+assessment ID only under legal review.
+- Traits: TRY plant traits, animal trait databases, IUCN status — sparse fields stay sparse
+- Foods: USDA FDC Foundation (424 analytical records, Apr/Oct snapshots) + SR Legacy
+  (7,793, frozen 2018) raw base ingredients only. Branded label data + FNDDS survey
+  dishes are NOT base foods. Store derivation codes (assumed-zero Z ≠ measured zero).
+  Dish (derived) = weighted ingredients x cooking yield x retention factors.
+- Cells: human cell-type counts are resolution-dependent (~200 textbook; 411
+  Vickaryous & Hall; >2,500 Cell Ontology classes) — model (archetype x species-context
+  x organelles x metabolic modes), never a closed enumerated list. Anucleate types
+  (red blood cells, sieve tubes) are first-class exceptions.
+- Traits/formulas: TRY (305k plant taxa, sparse per trait), EltonTraits/PanTHERIA
+  (vertebrates), AnAge (4,671 spp.) via TraitObservation (value+certainty/imputation flags);
+  Chave et al. 2014 tree allometry implemented (units: DBH cm, H m, rho g/cm^3);
+  respiration ATP yield 30-32/glucose (36-38 is superseded textbook); Kleiber as prior.
+- Composition breaks down at physiology/behaviour/ecology: those layers are
+  phenomenological/agent-based with validation at their own scale (see RESEARCH.md).
+
+## Phase 4 — Earth & beyond
+- Full solar system: all IAU dwarf planets, major moons (date-stamped counts), asteroids v1
+  via JPL SBDB; atmospheres with definitions (surface vs 1-bar reference)
+- Exoplanets from NASA Exoplanet Archive (`ps` default_flag) with err± and qualifiers
+  (mass vs M·sin i vs model mass); occurrence-rate priors for generation
+- Stars: spectral/luminosity classification + lifecycle state machine keyed on initial mass
+- Galaxies: statistical populations (halo mass function), Milky Way + Local Group seeds;
+  ΛCDM parameters exposed (H₀, w0/wa), dark-sector unknowns parametrised
+
+## Phase 5 — Performance (benchmark-gated)
+- Profile Python engine; port measured hot paths (N-body, diffusion/reaction grids)
+  to Rust behind the same data contract; differential tests vs Python reference
+- No speculative native code: a kernel lands only with a benchmark + test corpus
+
+## Phase 6 — "Drag anything" web experience
+- TypeScript thin client: catalog browser, drag-onto-canvas placement, scenario editor
+- Renders units + uncertainty + regime flags (VALID/WARNING/INVALID) from the engine;
+  no physics duplicated in the browser
+- Agent API is the same surface: anything the UI can place, an agent can place via CLI/API
+
+## Standing rules (all phases)
+1. No datum without unit + source (+ uncertainty/kind/conditions as audited).
+2. No law outside its registered domain without a declared fallback.
+3. Unknowns stay unknown (bounded/parameterised/labelled), never invented.
+4. Datasets are pinned snapshots; rolling catalogs carry `as_of`.
+5. Tests before claims: physics correctness is demonstrated, not asserted.

@@ -1,0 +1,21 @@
+{
+  "meta": {
+    "name": "molecules",
+    "level": 3,
+    "source": "Standard molar masses computed from CIAAW atomic weights (elements.json); melting/boiling from standard reference tables (NIST WebBook / CRC). Seed set -- full ingestion from PubChem is roadmap Phase 2 (docs/ROADMAP.md).",
+    "units": {"molar_mass_g_mol": "g/mol", "melt_k": "K", "boil_k": "K at 1 atm"},
+    "notes": "Composition only: isomers share composition with different properties (glucose/fructose). Structure/bond graph layer is planned; until then molecule entries must not imply a unique structure where isomers exist."
+  },
+  "entries": [
+    {"id": "h2o", "name": "Water", "formula": "H2O", "composition": {"h": 2, "o": 1}, "melt_k": 273.15, "boil_k": 373.124},
+    {"id": "o2", "name": "Oxygen gas", "formula": "O2", "composition": {"o": 2}, "melt_k": 54.8, "boil_k": 90.19},
+    {"id": "h2", "name": "Hydrogen gas", "formula": "H2", "composition": {"h": 2}, "melt_k": 13.99, "boil_k": 20.27},
+    {"id": "co2", "name": "Carbon dioxide", "formula": "CO2", "composition": {"c": 1, "o": 2}},
+    {"id": "ch4", "name": "Methane", "formula": "CH4", "composition": {"c": 1, "h": 4}, "melt_k": 90.7, "boil_k": 111.7},
+    {"id": "glucose", "name": "Glucose", "formula": "C6H12O6", "composition": {"c": 6, "h": 12, "o": 6}, "notes": "one of several C6H12O6 isomers (fructose, galactose...); this entry = dextrose"},
+    {"id": "ethanol", "name": "Ethanol", "formula": "C2H6O", "composition": {"c": 2, "h": 6, "o": 1}, "melt_k": 159.1, "boil_k": 351.4},
+    {"id": "nacl", "name": "Sodium chloride (salt)", "formula": "NaCl", "composition": {"na": 1, "cl": 1}, "melt_k": 1074, "boil_k": 1686, "notes": "ionic solid, not discrete molecules in solid state"},
+    {"id": "sucrose", "name": "Sucrose (table sugar)", "formula": "C12H22O11", "composition": {"c": 12, "h": 22, "o": 11}},
+    {"id": "atp", "name": "Adenosine triphosphate", "formula": "C10H16N5O13P3", "composition": {"c": 10, "h": 16, "n": 5, "o": 13, "p": 3}, "notes": "cellular energy currency; hydrolysis to ADP + Pi releases ~30.5 kJ/mol under standard biochemical conditions"}
+  ]
+}

@@ -1,0 +1,103 @@
+# world-sim
+
+A hierarchical, true-to-physics simulator of the real world — built bottom-up
+from fields and particles to atoms, molecules, materials, cells, organisms,
+planets, stars and galaxies — designed to be used by humans **and** AI agents.
+
+"Every" means every known **type**, not every individual instance:
+all 118 elements, all fundamental particles and antiparticles, the solar
+system, base foods (sweet potato the ingredient, not a dish made from it),
+and — via the ingestion pipelines in the roadmap — the >2.2M described
+species (Catalogue of Life) and 125M+ known compounds (PubChem).
+
+## The honest contract
+
+A literal 1:1 simulation of reality is impossible (62 orders of magnitude from
+Planck length to observable universe, ~1e80 atoms, chaotic horizons,
+unresolved quantum gravity). world-sim instead guarantees:
+
+- every value carries **unit, source, and** (as datasets are audited)
+  **uncertainty, kind and conditions**;
+- every interaction uses a **registered law inside its stated validity
+  domain**, or declares its approximation;
+- unknowns stay unknowns — neutrino masses are limits, the graviton is
+  labelled hypothetical, dark matter/energy are parameters, not inventions.
+
+Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before believing anything,
+and [docs/PHYSICS.md](docs/PHYSICS.md) before trusting a formula.
+[docs/RESEARCH.md](docs/RESEARCH.md) records what was verified against
+primary sources (PDG, IUPAC/CIAAW, CODATA, NASA/JPL, Planck) and what is
+still an unaudited seed.
+
+## Hierarchy
+
+```
+L0 fields/constants/forces
+ └ L1 elementary particles (+ antiparticles by rule)
+    └ L2 nuclei → atoms/isotopes/ions            (118 element types)
+       └ L3 molecules/compounds                   (PubChem-scale, Phase 2)
+          └ L4 materials (phase + sample)         (Phase 2)
+             └ L5 cells (types, organelle sets)
+                └ L6 organisms → populations      (GBIF-scale, Phase 3)
+                   └ L7 planets & moons           (solar system seeded)
+                      └ L8 stars, galaxies, universe (statistical, Phase 4)
+```
+
+## Quickstart (Python 3.10+, standard library only)
+
+```bash
+git clone https://github.com/vinceackermann2-sys/world-sim.git
+cd world-sim
+python -m unittest discover -s tests -v   # 22 tests: CIAAW regimes, atom building, orbits, allometry
+python -m worldsim counts                  # catalog sizes + sources
+python -m worldsim list particles
+python -m worldsim info elements fe
+python examples/demo.py                    # particles → C-12 → H2O → plant cell → sweet potato → Sun-Earth orbit
+```
+
+As a library — the "drag anything into the world" API:
+
+```python
+from worldsim import World, build_atom, load_catalogs
+
+cats = load_catalogs()
+carbon12 = build_atom(cats["elements"], "c", neutrons=6, binding_energy_u=0.0986)
+print(carbon12.charge_e, carbon12.mass_u)          # 0  ~12.0 (binding energy is explicit)
+world = World(catalogs=cats)
+world.add("foods", "sweet_potato_raw", position_m=(1, 0, 0))
+world.add_body("earth", (1.496e11, 0, 0), (0, 29785, 0))   # circular speed at 1 AU
+world.step_gravity(3600.0)
+```
+
+Unknown catalog ids raise immediately — nothing is silently invented.
+
+## Status today (v0.1 foundation)
+
+| Catalog | Coverage | Source status |
+|---|---|---|
+| particles | 24 types: 6 quarks, 6 leptons, gauge bosons, Higgs, (+ labelled hypothetical graviton), composites | PDG 2024 seed — line audit pending |
+| elements | **118/118**, with CIAAW 2024 `saw_kind` (70 single / 14 interval / 34 none) | seed compilation; canonical CIAAW ingestion Phase 1 |
+| bodies | Sun, 8 planets, Moon, Pluto, Ceres (JPL/NSSDC values) | audited vs NSSDC/JPL research |
+| molecules | 10 seed species | computed molar masses; PubChem Phase 2 |
+| materials | 7 seed materials (typical values + ranges) | handbook seed; MP/OQMD Phase 2 |
+| cells | 5 archetypes (animal/plant/bacterial/red blood/neuron) | organelle inventories checked vs cell-biology refs; Cell Ontology parametrization Phase 3 |
+| organisms | 6 seed examples (human, oak, sweet potato plant, mouse, E. coli, yeast) | seed only; GBIF Phase 3 |
+| foods | 9 base foods per 100 g (USDA-style) | seed; USDA FDC Phase 3 |
+
+Engine: CODATA-2022 constants, law registry with validity domains,
+Newtonian N-body gravity, Fick diffusion with stability guard.
+Language plan (see ARCHITECTURE): language-neutral JSON data → Python
+reference engine (now) → benchmark-gated Rust kernels → TypeScript UI.
+
+## Contributing data
+
+1. Every number needs a unit and a source; uncertainty/kind/conditions where known.
+2. Derived quantities (density from mass+radius, molar mass from composition)
+   are computed, not stored — don't add them to JSON by hand.
+3. If a value is a limit, prediction, or hypothetical, label it. Unknown is a valid value.
+4. Run the tests; physics changes need a failing-then-passing test.
+
+## License
+
+MIT (code and seed data; ingested datasets retain their source licenses —
+see docs/RESEARCH.md, roadmap Phase 2 for license segregation).

@@ -1,0 +1,30 @@
+{
+  "meta": {
+    "name": "bodies",
+    "level": 7,
+    "source": "NASA Planetary Fact Sheets (NSSDC) + JPL SSD phys_par values, rounded; audited 2026-12-09 (see docs/RESEARCH.md). https://nssdc.gsfc.nasa.gov/planetary/factsheet/",
+    "units": {
+      "mass_kg": "kg",
+      "radius_m": "m (mean radius)",
+      "semi_major_axis_m": "m",
+      "orbital_period_days": "days (sidereal)",
+      "rotation_period_hours": "hours (sidereal, +ve = prograde)",
+      "mean_temperature_k": "K"
+    },
+    "notes": "Derived quantities NOT stored: density, surface gravity, escape velocity, circular orbit speed are computed from mass+radius by physics.py so they can never disagree with inputs. Semi-major axis for Moon is around Earth; for dwarf planets/osculating elements see source sheets."
+  },
+  "entries": [
+    {"id": "sun", "name": "Sun", "kind": "star_G2V", "mass_kg": 1.98847e30, "radius_m": 6.9634e8, "mean_temperature_k": 5778, "rotation_period_days": 27.0, "notes": "G2V main-sequence star; 99.86% of solar system mass"},
+    {"id": "mercury", "name": "Mercury", "kind": "planet", "mass_kg": 3.301e23, "radius_m": 2439700, "semi_major_axis_m": 5.790e10, "orbital_period_days": 87.969, "rotation_period_hours": 1407.6, "mean_temperature_k": 440},
+    {"id": "venus", "name": "Venus", "kind": "planet", "mass_kg": 4.867e24, "radius_m": 6051800, "semi_major_axis_m": 1.082e11, "orbital_period_days": 224.701, "rotation_period_hours": -5832.6, "mean_temperature_k": 737, "notes": "sidereal rotation -243.0 days (retrograde, negative = retrograde); solar day is 2802 h -- do not confuse. Atmosphere 96.5% CO2, 92 bar (NASA NSSDC)"},
+    {"id": "earth", "name": "Earth", "kind": "planet", "mass_kg": 5.972e24, "radius_m": 6371000, "semi_major_axis_m": 1.496e11, "orbital_period_days": 365.256, "rotation_period_hours": 23.9345, "mean_temperature_k": 288, "notes": "mean radius volumetric; equatorial 6378 km"},
+    {"id": "mars", "name": "Mars", "kind": "planet", "mass_kg": 6.417e23, "radius_m": 3389500, "semi_major_axis_m": 2.279e11, "orbital_period_days": 686.980, "rotation_period_hours": 24.6229, "mean_temperature_k": 210},
+    {"id": "jupiter", "name": "Jupiter", "kind": "planet", "mass_kg": 1.8982e27, "radius_m": 69911000, "semi_major_axis_m": 7.785e11, "orbital_period_days": 4332.59, "rotation_period_hours": 9.9250, "mean_temperature_k": 165},
+    {"id": "saturn", "name": "Saturn", "kind": "planet", "mass_kg": 5.6834e26, "radius_m": 58232000, "semi_major_axis_m": 1.434e12, "orbital_period_days": 10755.7, "rotation_period_hours": 10.656, "mean_temperature_k": 134, "notes": "274 named satellites as of Nov 2026 NSSDC summary (count changes with surveys -- always date-stamp counts)"},
+    {"id": "uranus", "name": "Uranus", "kind": "planet", "mass_kg": 8.681e25, "radius_m": 25362000, "semi_major_axis_m": 2.871e12, "orbital_period_days": 30687.15, "rotation_period_hours": -17.24, "mean_temperature_k": 76, "notes": "retrograde, extreme axial tilt 97.8 deg"},
+    {"id": "neptune", "name": "Neptune", "kind": "planet", "mass_kg": 1.02413e26, "radius_m": 24622000, "semi_major_axis_m": 4.495e12, "orbital_period_days": 60190.03, "rotation_period_hours": 16.11, "mean_temperature_k": 72},
+    {"id": "moon", "name": "Moon", "kind": "satellite", "mass_kg": 7.3477e22, "radius_m": 1737400, "semi_major_axis_m": 384400000, "orbital_period_days": 27.322, "rotation_period_hours": 655.73, "mean_temperature_k": 250, "notes": "orbit around Earth; tidally locked to Earth"},
+    {"id": "pluto", "name": "Pluto", "kind": "dwarf_planet", "mass_kg": 1.303e22, "radius_m": 1188000, "semi_major_axis_m": 5.906e12, "orbital_period_days": 90560, "rotation_period_hours": -153.3, "mean_temperature_k": 44},
+    {"id": "ceres", "name": "Ceres", "kind": "dwarf_planet", "mass_kg": 9.3835e20, "radius_m": 473000, "semi_major_axis_m": 4.139e11, "orbital_period_days": 1681.6, "rotation_period_hours": 9.074, "mean_temperature_k": 168}
+  ]
+}
