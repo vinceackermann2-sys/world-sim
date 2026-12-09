@@ -214,7 +214,7 @@ class TestCatalogsAndWorldAdd(unittest.TestCase):
 
     def test_all_catalogs_nonempty(self):
         for name in ["fields", "particles", "elements", "bodies", "molecules", "materials",
-                     "cells", "organisms", "foods", "foods-sr-legacy", "exoplanets", "isotopes", "materials-phases", "compounds"]:
+                     "cells", "organisms", "foods", "foods-sr-legacy", "exoplanets", "isotopes", "materials-phases", "compounds", "species-skeleton"]:
             self.assertGreater(len(self.cats[name]), 0, name)
 
     def test_solar_system_bodies_present(self):
@@ -517,6 +517,33 @@ class TestSrLegacyFoods(unittest.TestCase):
         self.assertAlmostEqual(sp["per_100g"]["protein_g"], 1.57, delta=0.01)
         self.assertAlmostEqual(sp["per_100g"]["energy_kcal"], 86.0, delta=0.1)
         self.assertGreater(sp["source_nutrient_count"], 100)  # full record lives in pinned source
+
+
+class TestSpeciesSkeleton(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.cats = load_catalogs()
+        cls.skel = cls.cats["species-skeleton"]
+
+    def test_skeleton_coverage(self):
+        self.assertGreaterEqual(len(self.skel), 2000)
+        self.assertEqual(len(self.skel), self.skel.meta["count"])
+        kingdoms = {e["kingdom"] for e in self.skel.entries}
+        self.assertGreaterEqual(len(kingdoms), 6)
+        keys = [e["gbif_key"] for e in self.skel.entries]
+        self.assertEqual(len(keys), len(set(keys)))
+        for e in self.skel.entries:
+            self.assertTrue(e["scientific_name"])
+            if not e["seed_match"]:
+                self.assertEqual(e["status"], "ACCEPTED")
+            # seed matches preserve GBIF's published status (e.g. E. coli = DOUBTFUL there)
+
+    def test_seed_species_present(self):
+        by_canonical = {e["canonical_name"]: e for e in self.skel.entries}
+        self.assertIn("Homo sapiens", by_canonical)
+        self.assertEqual(by_canonical["Homo sapiens"]["kingdom"], "Animalia")
+        self.assertIn("Quercus robur", by_canonical)
+        self.assertTrue(by_canonical["Homo sapiens"]["seed_match"])
 
 
 if __name__ == "__main__":

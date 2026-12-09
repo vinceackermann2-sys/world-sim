@@ -67,6 +67,9 @@ docs/RESEARCH.md updated with what was verified and what remains seed.
 - Reaction edges with ΔG/barrier/conditions (reactivity as graph, not scalar)
 
 ## Phase 3 — Life at scale ("every animal, tree, food" — honestly)
+- [x] v1.2 GBIF skeleton sample: 2,691 accepted species via seeded per-kingdom
+      tree-walk over /species/{key}/children (GBIF search deep offsets capped and
+      kingdomKey filtering ignored -- both verified; descendant-weighted branches)
 - Species: Catalogue of Life (>2.2M accepted extant species, CC BY 4.0; COL XR monthly)
   / GBIF Backbone (legacy frozen 2023 — pin versions, never hardcode taxon keys)
   ingestion into a long-form TraitObservation store; ~8.7M estimated eukaryotes
