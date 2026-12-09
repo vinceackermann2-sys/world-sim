@@ -489,7 +489,7 @@ class TestCompounds(unittest.TestCase):
     def test_count_inchikey_identity(self):
         # 908,932 delivered: PUG-REST 503 throttling lost most chunks from
         # ~CID 904200 onward in the 1M run (refetch deferred, documented in meta)
-        self.assertGreaterEqual(len(self.comp), 900000)
+        self.assertGreaterEqual(len(self.comp), 990000)
         self.assertEqual(len(self.comp), self.comp.meta["count"])
         keys = [e["inchikey"] for e in self.comp.entries]
         self.assertTrue(all(keys))

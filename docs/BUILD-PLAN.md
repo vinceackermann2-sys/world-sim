@@ -75,6 +75,8 @@ alone would leave them in place.
 The first implementation under this plan covers indexed catalog access,
 recipe-based placement, and an orbital solver. It adds 17 antiparticle
 records, 3,895 pinned cell ontology classes, and nine solar-system bodies.
+The branch also includes the subsequent PubChem refetch from main, raising
+the compound snapshot to 997,835 records in the attempted CID range.
 The cell taxonomy and the smaller parameterized cell catalog serve different
 purposes. Coupling across all levels, complete inventories, and
 species-specific assets are ongoing work.

@@ -59,7 +59,8 @@ docs/RESEARCH.md updated with what was verified and what remains seed.
       v2.3 to CID 1..250000 (249,758 compounds, parallel PUG fetch),
       v2.5 to CID 1..500000 (499,413 compounds, 50 parts),
       v2.7 to CID 1..1000000 attempted: 908,932 delivered (PUG 503 throttling
-      lost most chunks from ~904200 onward; refetch deferred, gap documented)
+      lost most chunks from ~904200 onward; refetch deferred, gap documented),
+      v2.8 refetch complete: +88,903 -> 997,835 compounds (parts 92-100)
       computed descriptors kind-tagged, measured mp/bp joined for seeds; RefChem
       collection has no FTP/PUG bulk source endpoint (tested 2026-12-09)
   computed vs measured per-field kind; NIST WebBook thermochemistry for small species
