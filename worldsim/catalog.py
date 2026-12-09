@@ -38,6 +38,7 @@ CATALOG_NAMES = [
     "species-skeleton",
     "traits",
     "traits-pantheria",
+    "traits-baad",
 ]
 
 
@@ -75,5 +76,13 @@ class Catalog:
         return None
 
 
+_CACHE: dict[str, Catalog] = {}
+
+
 def load_catalogs() -> dict[str, Catalog]:
-    return {name: Catalog(name, DATA_DIR / f"{name}.json") for name in CATALOG_NAMES}
+    # Catalogs are treated as immutable snapshots within a process; cache so
+    # repeated loads (tests, World creation) don't re-parse tens of MB of JSON.
+    for name in CATALOG_NAMES:
+        if name not in _CACHE:
+            _CACHE[name] = Catalog(name, DATA_DIR / f"{name}.json")
+    return dict(_CACHE)

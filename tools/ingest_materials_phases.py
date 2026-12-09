@@ -36,7 +36,7 @@ BASE = "https://optimade.materialsproject.org/v1/structures"
 SAMPLE_ELEMENTS = ["H", "Li", "B", "C", "N", "O", "F", "Na", "Mg", "Al", "Si", "P", "S", "Cl",
                    "K", "Ca", "Ti", "Cr", "Mn", "Fe", "Co", "Ni", "Cu", "Zn", "Ga", "Ge",
                    "Ag", "Sn", "I", "W", "Pt", "Au", "Pb"]
-PAGE_LIMIT = 250
+PAGE_LIMIT = 500
 MAX_NSITES = 32
 FIELDS = ("elements,nelements,chemical_formula_descriptive,chemical_formula_reduced,"
           "chemical_formula_hill,nsites,lattice_vectors,cartesian_site_positions,"

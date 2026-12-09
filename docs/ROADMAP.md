@@ -87,6 +87,9 @@ docs/RESEARCH.md updated with what was verified and what remains seed.
       species-full; MP crystal snapshot scaled 60->250/element (5,343 phases)
 - [x] v1.6 PanTHERIA ingested: 5,416 mammal species, 104,306 observations (life-history
       traits w/ published column names; -999 excluded), 93.8% GBIF-joined
+- [x] v1.7 BAAD woody-plant traits: 656 species aggregated (median/min/max/n per variable,
+      units from BAAD dictionary), 82.3% GBIF-joined; MP phases scaled 250->500/element
+      (10,498 phases). TRY bulk remains registration-gated (documented, not scraped)
 - Foods: USDA FDC Foundation (424 analytical records, Apr/Oct snapshots) + SR Legacy
   (7,793, frozen 2018) raw base ingredients only. Branded label data + FNDDS survey
   dishes are NOT base foods. Store derivation codes (assumed-zero Z ≠ measured zero).

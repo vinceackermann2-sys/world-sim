@@ -214,7 +214,7 @@ class TestCatalogsAndWorldAdd(unittest.TestCase):
 
     def test_all_catalogs_nonempty(self):
         for name in ["fields", "particles", "elements", "bodies", "molecules", "materials",
-                     "cells", "organisms", "foods", "foods-sr-legacy", "exoplanets", "isotopes", "materials-phases", "compounds", "species-skeleton", "traits", "traits-pantheria"]:
+                     "cells", "organisms", "foods", "foods-sr-legacy", "exoplanets", "isotopes", "materials-phases", "compounds", "species-skeleton", "traits", "traits-pantheria", "traits-baad"]:
             self.assertGreater(len(self.cats[name]), 0, name)
 
     def test_solar_system_bodies_present(self):
@@ -442,7 +442,7 @@ class TestMaterialsPhases(unittest.TestCase):
         cls.phases = cls.cats["materials-phases"]
 
     def test_snapshot_count_and_license_tags(self):
-        self.assertGreaterEqual(len(self.phases), 5000)
+        self.assertGreaterEqual(len(self.phases), 9000)
         self.assertEqual(len(self.phases), self.phases.meta["count"])
         for e in self.phases.entries:
             self.assertEqual(e["license"], "CC-BY-4.0")
@@ -622,6 +622,31 @@ class TestPantheriaTraits(unittest.TestCase):
         self.assertAlmostEqual(bm["value"], 492714.47, delta=0.1)
         self.assertEqual(bm["unit"], "g")
         self.assertIsNotNone(camel["gbif_key"])
+
+
+class TestBaadTraits(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.cats = load_catalogs()
+        cls.baad = cls.cats["traits-baad"]
+
+    def test_baad_coverage(self):
+        self.assertGreaterEqual(len(self.baad), 600)
+        self.assertEqual(len(self.baad), self.baad.meta["count"])
+        matched = sum(1 for e in self.baad.entries if e["gbif_key"])
+        self.assertGreater(matched / len(self.baad), 0.75)
+        for e in self.baad.entries:
+            for t in e["traits"]:
+                self.assertGreaterEqual(t["n"], 1)
+                self.assertLessEqual(t["min"], t["value"])
+                self.assertLessEqual(t["value"], t["max"])
+
+    def test_spot_species_height_aggregate(self):
+        abies = next(e for e in self.baad.entries if e["scientific_name"] == "Abies sachalinensis")
+        h = next(t for t in abies["traits"] if t["trait_id"] == "h.t")
+        self.assertEqual(h["unit"], "m")
+        self.assertAlmostEqual(h["value"], 4.253, delta=0.01)
+        self.assertEqual(h["n"], 129)
 
 
 if __name__ == "__main__":
