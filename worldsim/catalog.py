@@ -30,6 +30,7 @@ CATALOG_NAMES = [
     "cells",
     "organisms",
     "foods",
+    "foods-sr-legacy",
     "exoplanets",
     "isotopes",
     "materials-phases",

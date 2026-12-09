@@ -82,6 +82,9 @@ docs/RESEARCH.md updated with what was verified and what remains seed.
 - [x] v0.8 Foundation Foods ingested (2026-10-29 bulk CSV): 424 foods, 22,292 nutrient
       records with derivation_id/code (A + NC API-verified; id 4 preserved unmapped),
       data_points + min/max/median; energy from Atwater 957/958 where 208 absent
+- [x] v1.1 SR Legacy foods ingested (2018-04 frozen bulk): 7,793 foods slim core-nutrient
+      snapshot (full 644,125 records in pinned source; derivation table from source file
+      also mapped Foundation id 4 = AS Summed, verified in both regimes)
 - Cells: human cell-type counts are resolution-dependent (~200 textbook; 411
   Vickaryous & Hall; >2,500 Cell Ontology classes) — model (archetype x species-context
   x organelles x metabolic modes), never a closed enumerated list. Anucleate types

@@ -214,7 +214,7 @@ class TestCatalogsAndWorldAdd(unittest.TestCase):
 
     def test_all_catalogs_nonempty(self):
         for name in ["fields", "particles", "elements", "bodies", "molecules", "materials",
-                     "cells", "organisms", "foods", "exoplanets", "isotopes", "materials-phases", "compounds"]:
+                     "cells", "organisms", "foods", "foods-sr-legacy", "exoplanets", "isotopes", "materials-phases", "compounds"]:
             self.assertGreater(len(self.cats[name]), 0, name)
 
     def test_solar_system_bodies_present(self):
@@ -496,6 +496,27 @@ class TestCompounds(unittest.TestCase):
         for e in self.comp.entries:
             for v in e["computed_properties"].values():
                 self.assertEqual(v["kind"], "computed")
+
+
+class TestSrLegacyFoods(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.cats = load_catalogs()
+        cls.sr = cls.cats["foods-sr-legacy"]
+
+    def test_sr_count_and_disjoint_from_foundation(self):
+        self.assertEqual(len(self.sr), 7793)
+        self.assertEqual(len(self.sr), self.sr.meta["count"])
+        foundation_ids = {e["fdc_id"] for e in self.cats["foods"].entries}
+        sr_ids = {e["fdc_id"] for e in self.sr.entries}
+        self.assertTrue(foundation_ids.isdisjoint(sr_ids))
+
+    def test_sr_sweet_potato_matches_usda_sr_values(self):
+        sp = self.sr.get("fdc_168482")
+        self.assertAlmostEqual(sp["per_100g"]["water_g"], 77.28, delta=0.01)
+        self.assertAlmostEqual(sp["per_100g"]["protein_g"], 1.57, delta=0.01)
+        self.assertAlmostEqual(sp["per_100g"]["energy_kcal"], 86.0, delta=0.1)
+        self.assertGreater(sp["source_nutrient_count"], 100)  # full record lives in pinned source
 
 
 if __name__ == "__main__":

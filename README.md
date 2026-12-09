@@ -107,7 +107,8 @@ Unknown catalog ids raise immediately — nothing is silently invented.
 | materials-phases | **1,406 DFT crystal phases** (formula, lattice, sites, derived density, formation energies per functional) | Materials Project OPTIMADE snapshot 2026-12-09 (`tools/ingest_materials_phases.py`), CC BY 4.0 tagged |
 | cells | 5 archetypes (animal/plant/bacterial/red blood/neuron) | organelle inventories checked vs cell-biology refs; Cell Ontology parametrization Phase 3 |
 | organisms | 7 seed examples (human, oak, sweet potato plant, mouse, E. coli, yeast, African elephant) | seed only; Catalogue of Life Phase 3 |
-| foods | **424 Foundation Foods** (22,292 nutrient records per 100 g w/ derivation codes, data_points, min/max/median) | USDA FDC bulk CSV 2026-10-29 pinned ingestion (`tools/ingest_foods.py`); SR Legacy next |
+| foods | **424 Foundation Foods** (22,292 nutrient records per 100 g w/ derivation codes, data_points, min/max/median) | USDA FDC bulk CSV 2026-10-29 pinned ingestion (`tools/ingest_foods.py`) |
+| foods-sr-legacy | **7,793 SR Legacy foods** (slim core-nutrient snapshot w/ derivation codes; full 644k records in pinned source) | USDA FDC SR Legacy 2018-04 frozen bulk (`tools/ingest_foods_sr_legacy.py`) |
 
 Engine: CODATA-2022 constants, law registry with validity domains,
 Newtonian N-body gravity, Fick diffusion with stability guard, and 2-D

@@ -7,8 +7,8 @@ processed foods (424 records in this release). Amounts are per 100 g edible
 portion. Each nutrient record preserves USDA derivation info:
   derivation_id 1  -> code "A",  "Analytical"                          (verified via FDC API 2026-12-09)
   derivation_id 49 -> code "NC", "Calculated"                         (verified via FDC API 2026-12-09)
-  derivation_id 4  -> numeric id preserved, code not mapped in this environment
-                      (FDC API rate-limited during ingestion; do not guess)
+  derivation_id 4  -> code "AS", "Summed"                             (FDC food_nutrient_derivation
+                      table in the pinned SR Legacy bulk file; same FDC id space)
 Blank derivation_id stays null. An assumed-zero value (amount 0 with a
 calculation/imputation derivation) is data, not a measurement -- the
 derivation fields travel with every amount so consumers can tell.
@@ -25,6 +25,7 @@ URL = "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_cs
 OUT = Path(__file__).resolve().parent.parent / "data" / "foods.json"
 DERIVATION_MAP = {
     1: ("A", "Analytical"),
+    4: ("AS", "Summed"),  # per FDC food_nutrient_derivation table in SR Legacy bulk file
     49: ("NC", "Calculated"),
 }
 CORE_NUTRIENTS = {  # nutrient_nbr -> per_100g friendly key
