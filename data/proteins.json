@@ -3,6 +3,7 @@
     "name": "proteins",
     "level": 5,
     "source": "Canonical textbook/UniProt reference values (amino-acid counts and masses for human proteins unless stated), rounded. Seed set -- full ingestion from UniProtKB is a later phase.",
+    "count": 16,
     "units": {"mass_kda": "kilodaltons (kDa)", "amino_acid_count": "residues"},
     "notes": "Masses are for the mature protein (plus stated subunits where the functional form is oligomeric). Values are representative canonical sequences; isoforms/species variants differ."
   },
