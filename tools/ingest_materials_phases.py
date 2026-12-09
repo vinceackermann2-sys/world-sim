@@ -1,0 +1,195 @@
+"""Ingest a slim Materials Project crystal-phase snapshot via OPTIMADE.
+
+Source: Materials Project OPTIMADE endpoint (no auth required):
+  https://optimade.materialsproject.org/v1/structures
+Endpoint snapshot 2026-12-09 reports data_available=154387 (legacy core
+structures served by this endpoint). License: Materials Project core data
+is CC BY 4.0 (https://materialsproject.org/license); each entry carries a
+license tag. GNoME-subset materials (CC BY-NC) are NOT served by this
+endpoint snapshot to our knowledge -- data_available matches the core
+count, and entries carry mp- ids with GGA/GGA+U and r2SCAN stability data.
+
+Sampling (documented, deterministic for a frozen provider order):
+for each element in SAMPLE_ELEMENTS, take the first PAGE_LIMIT structures
+matching: elements HAS "<El>" AND nsites <= 32, in provider order.
+Deduplicate by mp-id across elements. This is a biased convenience
+snapshot (low mp-ids over-represented), NOT a random sample of MP and
+NOT the full database -- full dumps are a later phase (MP S3/OQMD).
+
+Computed properties are DFT with the functional named per value
+(formation_energy/energy_above_hull under GGA+U and r2SCAN where present).
+DFT lattice-derived density is computed here from cell volume (determinant
+of lattice vectors, Angstrom^3) and CIAAW atomic masses in data/elements.json
+-- flagged derived; expect few-% deviation from measured densities (PBE
+lattice errors). Band gaps are not served by this endpoint's structures
+attributes in this snapshot and are therefore absent, not zero.
+
+Run: python tools/ingest_materials_phases.py
+"""
+
+import json, urllib.parse, urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "data" / "materials-phases.json"
+BASE = "https://optimade.materialsproject.org/v1/structures"
+SAMPLE_ELEMENTS = ["H", "Li", "B", "C", "N", "O", "F", "Na", "Mg", "Al", "Si", "P", "S", "Cl",
+                   "K", "Ca", "Ti", "Cr", "Mn", "Fe", "Co", "Ni", "Cu", "Zn", "Ga", "Ge",
+                   "Ag", "Sn", "I", "W", "Pt", "Au", "Pb"]
+PAGE_LIMIT = 60
+MAX_NSITES = 32
+FIELDS = ("elements,nelements,chemical_formula_descriptive,chemical_formula_reduced,"
+          "chemical_formula_hill,nsites,lattice_vectors,cartesian_site_positions,"
+          "species_at_sites,_mp_stability,_mp_chemical_system,immutable_id")
+
+
+def fetch_page(element):
+    q = urllib.parse.urlencode({
+        "filter": f'elements HAS "{element}" AND nsites <= {MAX_NSITES}',
+        "page_limit": PAGE_LIMIT,
+        "response_fields": FIELDS,
+    })
+    req = urllib.request.Request(f"{BASE}?{q}", headers={"User-Agent": "world-sim/0.9 github"})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        return json.loads(r.read())["data"]
+
+
+def det3(m):
+    return (m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1])
+            - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0])
+            + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]))
+
+
+def fetch_formula(formula):
+    q = urllib.parse.urlencode({
+        "filter": f'chemical_formula_reduced="{formula}" AND nsites <= {MAX_NSITES}',
+        "page_limit": 5,
+        "response_fields": FIELDS,
+    })
+    req = urllib.request.Request(f"{BASE}?{q}", headers={"User-Agent": "world-sim/0.9 github"})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        return json.loads(r.read())["data"]
+
+
+def main():
+    masses = {e["symbol"]: e["atomic_mass_u"]
+              for e in json.loads((ROOT / "data" / "elements.json").read_text())["entries"]}
+    seen, entries = {}, []
+    for el in SAMPLE_ELEMENTS:
+        try:
+            rows = fetch_page(el)
+        except Exception as e:
+            print(f"WARN {el}: {e}")
+            continue
+        for item in rows:
+            mid = item["id"]
+            if mid in seen:
+                continue
+            seen[mid] = True
+            a = item["attributes"]
+            lattice = a.get("lattice_vectors") or []
+            species = a.get("species_at_sites") or []
+            volume = abs(det3(lattice)) if len(lattice) == 3 else None
+            mass_u = sum(masses.get(s.split("-")[0].strip(), 0) for s in species)
+            density = None
+            if volume and mass_u:
+                # g/cm^3 = (mass_u * 1.66053906660e-24 g) / (volume_A3 * 1e-24 cm^3)
+                density = round(mass_u * 1.66053906660 / volume, 4)
+            stab = a.get("_mp_stability") or {}
+            def pick(key):
+                out = {}
+                for func_key, label in (("gga_gga+u", "GGA_GGA+U"), ("gga_gga+u_r2scan", "GGA_GGA+U_R2SCAN")):
+                    sub = stab.get(func_key) or {}
+                    out[label] = sub.get(key)
+                return out
+            entries.append({
+                "id": mid,
+                "name": a.get("chemical_formula_reduced"),
+                "chemical_formula_reduced": a.get("chemical_formula_reduced"),
+                "chemical_formula_descriptive": a.get("chemical_formula_descriptive"),
+                "chemical_formula_hill": a.get("chemical_formula_hill"),
+                "chemical_system": a.get("_mp_chemical_system"),
+                "elements": a.get("elements"),
+                "nelements": a.get("nelements"),
+                "nsites": a.get("nsites"),
+                "immutable_id": a.get("immutable_id"),
+                "lattice_vectors_angstrom": [[round(float(x), 5) for x in row] for row in lattice],
+                "cartesian_site_positions_angstrom": [[round(float(x), 4) for x in row]
+                                                      for row in (a.get("cartesian_site_positions") or [])],
+                "species_at_sites": species,
+                "density_g_cm3_derived": density,
+                "formation_energy_per_atom_eV": pick("formation_energy_per_atom"),
+                "energy_above_hull_per_atom_eV": pick("energy_above_hull"),
+                "functionals_available": sorted(k for k in stab.keys()),
+                "license": "CC-BY-4.0",
+                "source": "Materials Project via OPTIMADE",
+            })
+        print(f"{el}: cumulative {len(entries)}")
+    # supplement: pure-element phases (allotropes share the reduced formula)
+    extra = []
+    for el in SAMPLE_ELEMENTS:
+        try:
+            for item in fetch_formula(el):
+                if item["id"] not in seen:
+                    seen[item["id"]] = True
+                    extra.append(item)
+        except Exception as e:
+            print(f"WARN formula {el}: {e}")
+    for item in extra:
+        a = item["attributes"]
+        lattice = a.get("lattice_vectors") or []
+        species = a.get("species_at_sites") or []
+        volume = abs(det3(lattice)) if len(lattice) == 3 else None
+        mass_u = sum(masses.get(s.split("-")[0].strip(), 0) for s in species)
+        density = round(mass_u * 1.66053906660 / volume, 4) if volume and mass_u else None
+        stab = a.get("_mp_stability") or {}
+        def pick2(key, stab=stab):
+            return {label: (stab.get(fk) or {}).get(key)
+                    for fk, label in (("gga_gga+u", "GGA_GGA+U"), ("gga_gga+u_r2scan", "GGA_GGA+U_R2SCAN"))}
+        entries.append({
+            "id": item["id"], "name": a.get("chemical_formula_reduced"),
+            "chemical_formula_reduced": a.get("chemical_formula_reduced"),
+            "chemical_formula_descriptive": a.get("chemical_formula_descriptive"),
+            "chemical_formula_hill": a.get("chemical_formula_hill"),
+            "chemical_system": a.get("_mp_chemical_system"),
+            "elements": a.get("elements"), "nelements": a.get("nelements"),
+            "nsites": a.get("nsites"), "immutable_id": a.get("immutable_id"),
+            "lattice_vectors_angstrom": [[round(float(x), 5) for x in row] for row in lattice],
+            "cartesian_site_positions_angstrom": [[round(float(x), 4) for x in row]
+                                                  for row in (a.get("cartesian_site_positions") or [])],
+            "species_at_sites": species,
+            "density_g_cm3_derived": density,
+            "formation_energy_per_atom_eV": pick2("formation_energy_per_atom"),
+            "energy_above_hull_per_atom_eV": pick2("energy_above_hull"),
+            "functionals_available": sorted(stab.keys()),
+            "license": "CC-BY-4.0", "source": "Materials Project via OPTIMADE",
+        })
+    print(f"elemental supplement: +{len(extra)} -> {len(entries)}")
+    entries.sort(key=lambda e: e["id"])
+    doc = {
+        "meta": {
+            "name": "materials-phases",
+            "level": 4,
+            "source": "Materials Project OPTIMADE endpoint snapshot (https://optimade.materialsproject.org/v1/structures), retrieved 2026-12-09. See tools/ingest_materials_phases.py for sampling + provenance.",
+            "endpoint_data_available_reported": 154387,
+            "retrieved": "2026-12-09",
+            "count": len(entries),
+            "sampling": f"first {PAGE_LIMIT} structures per element in {SAMPLE_ELEMENTS} matching nsites<={MAX_NSITES}, provider order, deduplicated by mp-id (biased convenience snapshot, not random, not complete)",
+            "units": {"lattice_vectors_angstrom": "Angstrom", "cartesian_site_positions_angstrom": "Angstrom",
+                      "density_g_cm3_derived": "g/cm^3 computed from DFT cell volume + CIAAW masses",
+                      "formation_energy_per_atom_eV": "eV/atom (DFT, per-functional keys)",
+                      "energy_above_hull_per_atom_eV": "eV/atom (DFT, per-functional keys)"},
+            "license": "CC BY 4.0 (Materials Project core data; per-entry license tag CC-BY-4.0)",
+            "notes": "DFT computed crystal phases (ideal 0 K structures), NOT measured material samples: measured densities/conductivities/hardness live in data/materials.json (with conditions) and must not be conflated with these. Functionals: GGA/GGA+U and r2SCAN stability where present. Band gaps not served by this endpoint snapshot.",
+        },
+        "entries": entries,
+    }
+    OUT.write_text(json.dumps(doc, indent=1), encoding="utf-8")
+    print(f"wrote {len(entries)} crystal phases -> {OUT}")
+    for probe in ("Fe", "Si", "Cu"):
+        hit = next((e for e in entries if e["chemical_formula_reduced"] == probe), None)
+        print(probe, None if hit is None else (hit["id"], hit["density_g_cm3_derived"], hit["formation_energy_per_atom_eV"]))
+
+
+if __name__ == "__main__":
+    main()

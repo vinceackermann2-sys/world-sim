@@ -214,7 +214,7 @@ class TestCatalogsAndWorldAdd(unittest.TestCase):
 
     def test_all_catalogs_nonempty(self):
         for name in ["fields", "particles", "elements", "bodies", "molecules", "materials",
-                     "cells", "organisms", "foods", "exoplanets", "isotopes"]:
+                     "cells", "organisms", "foods", "exoplanets", "isotopes", "materials-phases"]:
             self.assertGreater(len(self.cats[name]), 0, name)
 
     def test_solar_system_bodies_present(self):
@@ -433,6 +433,39 @@ class TestFoodsIngestion(unittest.TestCase):
         # sample variability preserved where USDA published it
         water = next(n for n in sp["nutrients"] if n["number"] == "255")
         self.assertIsNotNone(water["median"])
+
+
+class TestMaterialsPhases(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.cats = load_catalogs()
+        cls.phases = cls.cats["materials-phases"]
+
+    def test_snapshot_count_and_license_tags(self):
+        self.assertGreaterEqual(len(self.phases), 1000)
+        self.assertEqual(len(self.phases), self.phases.meta["count"])
+        for e in self.phases.entries:
+            self.assertEqual(e["license"], "CC-BY-4.0")
+            self.assertEqual(len(e["lattice_vectors_angstrom"]), 3)
+            self.assertEqual(len(e["cartesian_site_positions_angstrom"]), e["nsites"])
+            self.assertEqual(len(e["species_at_sites"]), e["nsites"])
+
+    def test_canonical_elemental_densities(self):
+        # DFT-lattice densities for ground-state elemental phases (mp-13 bcc Fe,
+        # mp-149 diamond Si, mp-30 fcc Cu) within a few % of measured values
+        self.assertAlmostEqual(self.phases.get("mp-13")["density_g_cm3_derived"], 7.90, delta=0.2)
+        self.assertAlmostEqual(self.phases.get("mp-149")["density_g_cm3_derived"], 2.31, delta=0.06)
+        cu = self.phases.get("mp-30")["density_g_cm3_derived"]
+        self.assertTrue(8.7 < cu < 9.5)
+
+    def test_formation_energies_functional_tagged(self):
+        fe = self.phases.get("mp-13")
+        self.assertTrue(any("r2scan" in k for k in fe["functionals_available"]))
+        self.assertIsNotNone(fe["formation_energy_per_atom_eV"]["GGA_GGA+U"])
+        # most entries carry computed formation energies under >=1 functional
+        with_fe = sum(1 for e in self.phases.entries
+                      if any(v is not None for v in e["formation_energy_per_atom_eV"].values()))
+        self.assertGreater(with_fe / len(self.phases), 0.9)
 
 
 if __name__ == "__main__":

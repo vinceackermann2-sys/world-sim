@@ -32,6 +32,7 @@ CATALOG_NAMES = [
     "foods",
     "exoplanets",
     "isotopes",
+    "materials-phases",
 ]
 
 

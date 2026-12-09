@@ -57,6 +57,9 @@ docs/RESEARCH.md updated with what was verified and what remains seed.
 - Materials: Materials Project/OQMD crystal phases (pinned versions, functional tags,
   license firewall: MP core CC-BY / GNoME CC-BY-NC segregated; AFLOW excluded unless cleared)
   + measured MaterialSample records with conditions
+- [x] v0.9 crystal-phase snapshot: MP OPTIMADE 1,406 phases (nsites<=32, per-element
+      sampling + elemental allotropes), lattice/sites, derived densities, formation
+      energies under GGA+U/r2SCAN, per-entry CC-BY-4.0 tags (tools/ingest_materials_phases.py)
 - Interaction potentials registry (LJ, Buckingham, Morse, EAM) with validity domains
 - Reaction edges with ΔG/barrier/conditions (reactivity as graph, not scalar)
 
