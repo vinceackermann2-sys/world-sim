@@ -15,9 +15,11 @@ in docs/RESEARCH.md; this file covers models/textures only.
 
 | Ornamental grass clump (722 KB, 1.2 m nominal) | `assets/models/grass-clump.glb` | Innerscene: https://www.innerscene.com/tools/library/3d-parts/ornamental-grass-clump-feb33ef2 | **CC0 1.0** | Instanced ×1400 at lawn-tuft scale (~0.42 m) over the terrain; cone-blade fallback only while loading/if load fails. |
 
-Procedural (code-generated in `web/main.js`, no external asset): sweet-potato
-plant, electron/proton visualisations (symbolic scale), and the oak/elephant
-fallbacks used only if a GLB fails to load. (Poly Haven's own tree GLBs were rejected: the 1k bundle references
+| Sweet potato tuber (1k GLTF + PBR textures, ~1.8 MB) | `assets/models/sweet_potato/` | Poly Haven: https://polyhaven.com/a/sweet_potato | **CC0** | Spawned as a 3-tuber cluster; procedural leaf-mound fallback only if load fails. |
+
+Procedural (code-generated in `web/main.js`, no external asset): electron/proton
+visualisations (symbolic scale — real particles are pointlike/confined), and
+the oak/elephant/sweet-potato fallbacks used only if a GLB fails to load. (Poly Haven's own tree GLBs were rejected: the 1k bundle references
 a ~60 MB geometry bin; the Innerscene oak above is 5.9 MB.)
 
 Asset pipeline rule: every future model needs (1) a license permitting

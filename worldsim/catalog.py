@@ -16,6 +16,7 @@ datasets are audited one by one.
 """
 
 import json
+import lzma
 from pathlib import Path
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
@@ -44,10 +45,22 @@ CATALOG_NAMES = [
 
 class Catalog:
     def __init__(self, name: str, path: Path):
-        raw = json.loads(path.read_text(encoding="utf-8"))
         self.name = name
-        self.meta: dict = raw.get("meta", {})
-        self.entries: list[dict] = raw.get("entries", [])
+        if path.is_dir():
+            # split storage: data/<name>/part-*.json.xz merged in sorted order;
+            # global meta (incl. total count) comes from the first part
+            self.meta: dict = {}
+            self.entries: list[dict] = []
+            for part_path in sorted(path.glob("part-*.json.xz")):
+                with lzma.open(part_path, "rt", encoding="utf-8") as fh:
+                    raw = json.load(fh)
+                if not self.meta:
+                    self.meta = raw.get("meta", {})
+                self.entries.extend(raw.get("entries", []))
+        else:
+            raw = json.loads(path.read_text(encoding="utf-8"))
+            self.meta: dict = raw.get("meta", {})
+            self.entries: list[dict] = raw.get("entries", [])
         self._by_id = {e["id"]: e for e in self.entries}
 
     def __len__(self) -> int:
@@ -84,5 +97,7 @@ def load_catalogs() -> dict[str, Catalog]:
     # repeated loads (tests, World creation) don't re-parse tens of MB of JSON.
     for name in CATALOG_NAMES:
         if name not in _CACHE:
-            _CACHE[name] = Catalog(name, DATA_DIR / f"{name}.json")
+            as_dir = DATA_DIR / name
+            path = as_dir if as_dir.is_dir() else DATA_DIR / f"{name}.json"
+            _CACHE[name] = Catalog(name, path)
     return dict(_CACHE)

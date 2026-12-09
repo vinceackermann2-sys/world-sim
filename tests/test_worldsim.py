@@ -330,6 +330,12 @@ class TestAssets(unittest.TestCase):
         for oid in ["horse", "giraffe", "lion"]:
             self.assertTrue(orgs.get(oid)["asset_model"].endswith(".glb"), oid)
 
+    def test_sweet_potato_asset_present(self):
+        root = Path(__file__).resolve().parent.parent / "assets" / "models" / "sweet_potato"
+        self.assertTrue((root / "sweet_potato_1k.gltf").exists())
+        self.assertTrue((root / "textures" / "sweet_potato_diff_1k.jpg").exists())
+        self.assertGreater((root / "sweet_potato.bin").stat().st_size, 10000)
+
     def test_assets_documented(self):
         p = Path(__file__).resolve().parent.parent / "ASSETS.md"
         text = p.read_text(encoding="utf-8")
@@ -475,7 +481,7 @@ class TestCompounds(unittest.TestCase):
         cls.comp = cls.cats["compounds"]
 
     def test_count_inchikey_identity(self):
-        self.assertGreaterEqual(len(self.comp), 19000)
+        self.assertGreaterEqual(len(self.comp), 99000)
         self.assertEqual(len(self.comp), self.comp.meta["count"])
         keys = [e["inchikey"] for e in self.comp.entries]
         self.assertTrue(all(keys))

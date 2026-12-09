@@ -390,6 +390,7 @@ const MODEL_TYPES = {
   horse: { url: 'assets/models/horse.glb', height: 2.15 },
   giraffe: { url: 'assets/models/giraffe.glb', height: 5.1 },
   lion: { url: 'assets/models/lion.glb', height: 1.43 },
+  sweet_potato: { url: 'assets/models/sweet_potato/sweet_potato_1k.gltf', height: 0.09 },
 };
 const modelTemplates = {};
 const modelQueues = {};
@@ -413,7 +414,18 @@ function spawnModelType(type, point) {
   const info = TYPE_INFO[type];
   const gy = terrainHeight(point.x);
   if (modelTemplates[type]) {
-    const group = modelTemplates[type].clone(true);
+    let group = modelTemplates[type].clone(true);
+    if (type === 'sweet_potato') {
+      // one tuber model -> harvested cluster of three
+      const wrap = new THREE.Group();
+      [[0, 0, 0, 0], [0.17, 0, 0.06, 1.2], [-0.15, 0, 0.09, 2.4]].forEach(([ox, oy, oz, rot], i) => {
+        const t = i === 0 ? group : modelTemplates[type].clone(true);
+        t.position.set(ox, oy, oz);
+        t.rotation.y = rot;
+        wrap.add(t);
+      });
+      group = wrap;
+    }
     group.position.set(point.x, gy, point.z);
     group.rotation.y = rand() * Math.PI * 2;
     registerEntity(group, type, info.catalog, info.id, info.label, info.ring);
@@ -436,11 +448,19 @@ function spawnModelType(type, point) {
         const q = modelQueues[type] || [];
         modelQueues[type] = [];
         if (type === 'oak') for (const p of q) spawnProceduralOak(p);
+        if (type === 'sweet_potato') for (const p of q) spawnProceduralSweet(p);
       });
   }
   return null;
 }
 const modelLoading = {};
+function spawnProceduralSweet(point) {
+  const info = TYPE_INFO.sweet_potato;
+  const group = buildSweetPotato();
+  group.position.set(point.x, terrainHeight(point.x), point.z);
+  registerEntity(group, 'sweet_potato', info.catalog, info.id, info.label, info.ring);
+  select(group);
+}
 function spawnProceduralOak(point) {
   const info = TYPE_INFO.oak;
   const group = buildOak();
