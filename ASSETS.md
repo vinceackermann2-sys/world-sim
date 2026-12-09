@@ -19,6 +19,13 @@ in docs/RESEARCH.md; this file covers models/textures only.
 | Dairy cow / medium dog / wool sheep (GLB ~0.9 MB each) | `assets/models/cow.glb`, `dog.glb`, `sheep.glb` | Innerscene: dairy-cow-cfd4017e, medium-dog-standing-5d64e1cd, wool-sheep-bbf79604 | **CC0 1.0** | Real-scale (1.5 m / 0.68 m / 0.86 m overall height), catalogued in organisms.json. |
 | Apple / bananas / stone (1k GLTF bundles) | `assets/models/food_apple_01/`, `bananas/`, `stone_01/` | Poly Haven: food_apple_01, bananas, stone_01 | **CC0** | Foods mapped to Foundation FDC records; stone mapped to materials.json generic stone. |
 
+Batch 2026-12-09 via `tools/fetch_assets_search.py` (Innerscene search API,
+CC0): pig, cat, chicken (farm hen), duck (mallard), deer, polar bear, wolf, fox,
+rabbit, sea turtle, squirrel monkey, red kangaroo, dromedary camel, donkey,
+Scots pine, Japanese maple, oil palm, crabapple — see `assets/manifest.json`
+for per-file source IDs, titles, licenses, and sizes. Wrong-pick lessons are
+encoded in the tool's BAD_TITLE_WORDS filter (statues/blinds/coats/raisins…).
+
 Procedural (code-generated in `web/main.js`, no external asset): electron/proton
 visualisations (symbolic scale — real particles are pointlike/confined), and
 the oak/elephant/sweet-potato fallbacks used only if a GLB fails to load. (Poly Haven's own tree GLBs were rejected: the 1k bundle references
