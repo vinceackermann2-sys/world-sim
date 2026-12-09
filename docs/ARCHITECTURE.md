@@ -127,7 +127,7 @@ the test corpus is wrong by definition.
 ```python
 from worldsim import World
 world = World()
-world.add("foods", "sweet_potato_raw", position_m=(1, 0, 0))   # any catalog type
+world.add("foods", "fdc_2346404", position_m=(1, 0, 0))   # any catalog type
 world.add_body("earth", (AU, 0, 0), (0, 29785, 0))
 world.step_gravity(3600.0)
 ```

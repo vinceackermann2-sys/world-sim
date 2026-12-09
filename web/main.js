@@ -50,7 +50,7 @@ const FALLBACK = {
     pedunculate_oak: { id: 'pedunculate_oak', name: 'Pedunculate oak', scientific_name: 'Quercus robur', lifespan_years_range: [300, 1000] },
   },
   materials: { granite: { id: 'granite', name: 'Granite', density_kg_m3: 2700 } },
-  foods: { sweet_potato_raw: { id: 'sweet_potato_raw', name: 'Sweet potato, raw', per_100g: { energy_kcal: 86, protein_g: 1.57, carbohydrate_g: 20.12, water_g: 77.28 } } },
+  foods: { fdc_2346404: { id: 'fdc_2346404', name: 'Sweet potatoes, orange flesh, without skin, raw', per_100g: { energy_kcal: 79.0, protein_g: 1.58, carbohydrate_g: 17.33, water_g: 79.54, potassium_mg: 486.4 } } },
 };
 async function loadCatalogs() {
   for (const name of ['particles', 'organisms', 'materials', 'foods', 'fields', 'bodies']) {
@@ -606,7 +606,7 @@ const TYPE_INFO = {
   electron: { catalog: 'particles', id: 'electron', label: 'Electron', ring: 0.85 },
   proton: { catalog: 'particles', id: 'proton', label: 'Proton', ring: 0.9 },
   oak: { catalog: 'organisms', id: 'pedunculate_oak', label: 'Pedunculate oak', ring: 1.6 },
-  sweet_potato: { catalog: 'foods', id: 'sweet_potato_raw', label: 'Sweet potato (raw)', ring: 0.8 },
+  sweet_potato: { catalog: 'foods', id: 'fdc_2346404', label: 'Sweet potato (raw)', ring: 0.8 },
   rock: { catalog: 'materials', id: 'granite', label: 'Granite rock', ring: 0.95 },
 };
 const fallingRocks = [];

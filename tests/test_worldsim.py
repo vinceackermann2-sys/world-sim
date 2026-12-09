@@ -228,8 +228,8 @@ class TestCatalogsAndWorldAdd(unittest.TestCase):
         world = World(catalogs=self.cats)
         with self.assertRaises(KeyError):
             world.add("organisms", "no_such_species")
-        ent = world.add("foods", "sweet_potato_raw", position_m=(1.0, 0.0, 0.0))
-        self.assertEqual(ent["id"], "sweet_potato_raw")
+        ent = world.add("foods", "fdc_2346404", position_m=(1.0, 0.0, 0.0))
+        self.assertEqual(ent["id"], "fdc_2346404")
 
     def test_plant_cell_has_chloroplasts_animal_does_not(self):
         cells = self.cats["cells"]
@@ -403,6 +403,36 @@ class TestIsotopes(unittest.TestCase):
         year_s = 365.25 * 86400
         bi209 = self.iso.get("209bi")
         self.assertAlmostEqual(bi209["half_life_s"] / year_s, 2.01e19, delta=1e17)
+
+
+class TestFoodsIngestion(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.cats = load_catalogs()
+        cls.foods = cls.cats["foods"]
+
+    def test_foundation_count_and_derivation_codes(self):
+        self.assertEqual(len(self.foods), self.foods.meta["count"])
+        self.assertGreaterEqual(len(self.foods), 400)
+        codes = set()
+        for e in self.foods.entries:
+            self.assertEqual(e["data_type"], "foundation_food")
+            self.assertTrue(e["nutrients"])
+            for n in e["nutrients"]:
+                codes.add(n["derivation_code"])
+                self.assertIsInstance(n["amount_per_100g"], float)
+        self.assertIn("A", codes)    # Analytical (id 1, API-verified)
+        self.assertIn("NC", codes)   # Calculated (id 49, API-verified)
+        self.assertIn(None, codes)   # id 4 / blank preserved unmapped, never guessed
+
+    def test_sweet_potato_foundation_record(self):
+        sp = self.foods.get("fdc_2346404")
+        self.assertIn("Sweet potatoes", sp["name"])
+        self.assertAlmostEqual(sp["per_100g"]["water_g"], 79.54, delta=0.1)
+        self.assertAlmostEqual(sp["per_100g"]["energy_kcal"], 79.0, delta=1.0)
+        # sample variability preserved where USDA published it
+        water = next(n for n in sp["nutrients"] if n["number"] == "255")
+        self.assertIsNotNone(water["median"])
 
 
 if __name__ == "__main__":

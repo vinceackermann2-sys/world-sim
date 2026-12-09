@@ -66,7 +66,7 @@ the electron's slowed field motion are declared exaggerations in the inspector.
 ```bash
 git clone https://github.com/vinceackermann2-sys/world-sim.git
 cd world-sim
-python -m unittest discover -s tests -v   # 42 tests: CIAAW regimes, atom building, orbits, scenes, fields, assets, exoplanets, isotopes
+python -m unittest discover -s tests -v   # 44 tests: CIAAW regimes, atom building, orbits, scenes, fields, assets, exoplanets, isotopes, foods
 python -m worldsim counts                  # catalog sizes + sources
 python -m worldsim describe particles electron   # drag one in, see exactly what it is
 python -m worldsim scene elephant          # elephant on grass: walks, ledge, falls, lands
@@ -84,7 +84,7 @@ cats = load_catalogs()
 carbon12 = build_atom(cats["elements"], "c", neutrons=6, binding_energy_u=0.0986)
 print(carbon12.charge_e, carbon12.mass_u)          # 0  ~12.0 (binding energy is explicit)
 world = World(catalogs=cats)
-world.add("foods", "sweet_potato_raw", position_m=(1, 0, 0))
+world.add("foods", "fdc_2346404", position_m=(1, 0, 0))
 world.add_body("earth", (1.496e11, 0, 0), (0, 29785, 0))   # circular speed at 1 AU
 world.step_gravity(3600.0)
 ```
@@ -105,7 +105,7 @@ Unknown catalog ids raise immediately — nothing is silently invented.
 | materials | 7 seed materials (typical values + ranges) | handbook seed; MP/OQMD Phase 2 |
 | cells | 5 archetypes (animal/plant/bacterial/red blood/neuron) | organelle inventories checked vs cell-biology refs; Cell Ontology parametrization Phase 3 |
 | organisms | 7 seed examples (human, oak, sweet potato plant, mouse, E. coli, yeast, African elephant) | seed only; Catalogue of Life Phase 3 |
-| foods | 9 base foods per 100 g (USDA-style) | seed; USDA FDC Phase 3 |
+| foods | **424 Foundation Foods** (22,292 nutrient records per 100 g w/ derivation codes, data_points, min/max/median) | USDA FDC bulk CSV 2026-10-29 pinned ingestion (`tools/ingest_foods.py`); SR Legacy next |
 
 Engine: CODATA-2022 constants, law registry with validity domains,
 Newtonian N-body gravity, Fick diffusion with stability guard, and 2-D

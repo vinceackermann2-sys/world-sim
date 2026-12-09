@@ -73,6 +73,9 @@ docs/RESEARCH.md updated with what was verified and what remains seed.
   (7,793, frozen 2018) raw base ingredients only. Branded label data + FNDDS survey
   dishes are NOT base foods. Store derivation codes (assumed-zero Z ≠ measured zero).
   Dish (derived) = weighted ingredients x cooking yield x retention factors.
+- [x] v0.8 Foundation Foods ingested (2026-10-29 bulk CSV): 424 foods, 22,292 nutrient
+      records with derivation_id/code (A + NC API-verified; id 4 preserved unmapped),
+      data_points + min/max/median; energy from Atwater 957/958 where 208 absent
 - Cells: human cell-type counts are resolution-dependent (~200 textbook; 411
   Vickaryous & Hall; >2,500 Cell Ontology classes) — model (archetype x species-context
   x organelles x metabolic modes), never a closed enumerated list. Anucleate types

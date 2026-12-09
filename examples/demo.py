@@ -47,7 +47,7 @@ def main() -> int:
     print("\n=== LEVEL 4-6: material, cell, organism, food ===")
     print(f"liquid water density = {cats['materials'].value('water_liquid','density_kg_m3')} kg/m^3 (25 C)")
     print(f"plant cell organelles = {cats['cells'].get('plant_cell')['organelles']}")
-    sp = cats["foods"].get("sweet_potato_raw")["per_100g"]
+    sp = cats["foods"].get("fdc_2346404")["per_100g"]
     grams = 250
     print(f"sweet potato (human example food), {grams} g: {sp['energy_kcal']*grams/100:.0f} kcal, "
           f"{sp['protein_g']*grams/100:.2f} g protein, {sp['potassium_mg']*grams/100:.0f} mg potassium")
