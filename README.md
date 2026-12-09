@@ -66,7 +66,7 @@ the electron's slowed field motion are declared exaggerations in the inspector.
 ```bash
 git clone https://github.com/vinceackermann2-sys/world-sim.git
 cd world-sim
-python -m unittest discover -s tests -v   # 67 tests: CIAAW regimes, atom building, orbits, scenes, fields, assets, exoplanets, isotopes, foods, materials phases, compounds, species, traits
+python -m unittest discover -s tests -v   # 69 tests: CIAAW regimes, atom building, orbits, scenes, fields, assets, exoplanets, isotopes, foods, materials phases, compounds, species, traits
 python -m worldsim counts                  # catalog sizes + sources
 python -m worldsim describe particles electron   # drag one in, see exactly what it is
 python -m worldsim scene elephant          # elephant on grass: walks, ledge, falls, lands
@@ -110,6 +110,7 @@ Unknown catalog ids raise immediately — nothing is silently invented.
 | traits-baad | **656 woody species, 10,386 aggregated observations** (height/diameter/mass components; median/min/max/n over measured trees), 82.3% GBIF-key joined | BAAD (Falster et al. 2015, CC0) (`tools/ingest_traits_baad.py`); TRY is registration-gated, BAAD is its open woody-plant counterpart subset |
 | traits-try | **66,027 plant species** (growth form, woodiness), 97.7% GBIF-key joined | TRY Categorical Traits GBIF-corrected release (CC BY 3.0) (`tools/ingest_traits_try.py`) |
 | traits-amniote | **21,322 amniote species** (9,802 birds, 6,567 reptiles, 4,953 mammals; 113,105 median-valued observations), 93.0% GBIF-key joined | AmnioteDB (Myhrvold et al. 2015, CC0) (`tools/ingest_traits_amniote.py`) |
+| traits-anage | **4,645 species** (806 fish, 181 amphibians, invertebrates incl. first longevity records for those groups; 22,966 observations), 96.0% GBIF-key joined | AnAge/HAGR build 15 (`tools/ingest_traits_anAge.py`) |
 | cells | 5 archetypes (animal/plant/bacterial/red blood/neuron) | organelle inventories checked vs cell-biology refs; Cell Ontology parametrization Phase 3 |
 | organisms | 10 seed examples (human, oak, sweet potato plant, mouse, E. coli, yeast, elephant, horse, giraffe, lion) | seed properties; traits via TraitObservation store Phase 3 |
 | species-skeleton | **2,691 accepted species** across 7 kingdoms (names/classification/GBIF keys) | GBIF Backbone tree-walk sample 2026-12-09 (`tools/ingest_species_skeleton.py`) |

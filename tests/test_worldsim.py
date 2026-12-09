@@ -214,7 +214,7 @@ class TestCatalogsAndWorldAdd(unittest.TestCase):
 
     def test_all_catalogs_nonempty(self):
         for name in ["fields", "particles", "elements", "bodies", "molecules", "materials",
-                     "cells", "organisms", "foods", "foods-sr-legacy", "exoplanets", "isotopes", "materials-phases", "compounds", "species-skeleton", "traits", "traits-pantheria", "traits-baad", "traits-try", "traits-amniote"]:
+                     "cells", "organisms", "foods", "foods-sr-legacy", "exoplanets", "isotopes", "materials-phases", "compounds", "species-skeleton", "traits", "traits-pantheria", "traits-baad", "traits-try", "traits-amniote", "traits-anage"]:
             self.assertGreater(len(self.cats[name]), 0, name)
 
     def test_solar_system_bodies_present(self):
@@ -709,6 +709,34 @@ class TestAmnioteTraits(unittest.TestCase):
         mass = next(t for t in acc["traits"] if t["trait_id"] == "adult_body_mass_g")
         self.assertAlmostEqual(mass["value"], 251.5, delta=0.1)
         self.assertEqual(mass["unit"], "g")
+
+
+class TestAnAgeTraits(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.cats = load_catalogs()
+        cls.an = cls.cats["traits-anage"]
+
+    def test_anage_coverage(self):
+        self.assertEqual(len(self.an), 4645)
+        self.assertEqual(len(self.an), self.an.meta["count"])
+        self.assertGreaterEqual(self.an.meta["trait_observations"], 20000)
+        classes = {e["source_ids"]["class_"] for e in self.an.entries}
+        # fish + amphibian classes are the new coverage vs amniote datasets
+        self.assertTrue({"Teleostei", "Amphibia", "Chondrichthyes"} <= classes)
+        matched = sum(1 for e in self.an.entries if e["gbif_key"])
+        self.assertGreater(matched / len(self.an), 0.9)
+        for e in self.an.entries:
+            for t in e["traits"]:
+                self.assertIsNotNone(t["value"])
+                self.assertTrue(t["trait_id"])
+
+    def test_spot_human_longevity(self):
+        homo = next(e for e in self.an.entries if e["scientific_name"] == "Homo sapiens")
+        lon = next(t for t in homo["traits"] if t["trait_id"] == "maximum_longevity")
+        self.assertAlmostEqual(lon["value"], 122.5, delta=0.1)
+        self.assertEqual(lon["unit"], "yr")
+        self.assertIsNotNone(homo["gbif_key"])
 
 
 if __name__ == "__main__":
