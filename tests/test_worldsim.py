@@ -489,7 +489,7 @@ class TestCompounds(unittest.TestCase):
     def test_count_inchikey_identity(self):
         # 997,835 after 1M refetch, then tranche toward CID 2M salvaged at
         # 1,817,835 delivered (PUG 503 gap from ~1832435 deferred, documented in meta)
-        self.assertGreaterEqual(len(self.comp), 1990000)
+        self.assertGreaterEqual(len(self.comp), 2700000)
         self.assertEqual(len(self.comp), self.comp.meta["count"])
         keys = [e["inchikey"] for e in self.comp.entries]
         self.assertTrue(all(keys))
