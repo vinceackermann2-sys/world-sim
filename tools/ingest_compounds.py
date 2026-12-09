@@ -59,14 +59,14 @@ def fetch_chunk(cids):
     url = (f"https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/"
            f"{','.join(map(str, cids))}/property/{PROPERTIES}/JSON")
     last = None
-    for _ in range(4):
+    for attempt in range(8):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "world-sim/1.0 github"})
             with urllib.request.urlopen(req, timeout=120) as r:
                 return json.loads(r.read())["PropertyTable"]["Properties"]
         except Exception as e:
             last = e
-            time.sleep(3)
+            time.sleep(min(60, 3 * (2 ** attempt)))  # exponential backoff (PUG 503s under parallel load)
     print("WARN chunk failed", cids[0], last)
     return []
 
@@ -144,7 +144,7 @@ def main():
         "sampling": "CIDs 1..1000000 (provider-ordered early depositions, biased toward fundamental compounds) plus curated common-compound CIDs validated by molecular formula; RefChem collection (920,928 records) has no FTP/PUG bulk source endpoint as of 2026-12-09 (tested, documented in tool)",
         "storage": f"split into {PART_SIZE}-entry xz-compressed JSON parts under data/compounds/ (single-file JSON exceeded comfortable repo serving size)",
         "units": {"molecular_weight_g_mol": "g/mol", "exact_mass_da": "Da", "tpsa_A2": "Angstrom^2"},
-        "notes": "Identity = CID + InChIKey (isomers/isotopologues share formulas, never InChIKeys; duplicate-InChIKey CIDs deduplicated keeping lowest CID). computed_properties are PubChem canonicalization outputs (kind=computed; XLogP is XLogP3). experimental_properties are MEASURED values joined only for seed molecules with conditions. PubChem reuse: mostly public-domain/US-gov data, some contributor datasets carry restrictions -- computed descriptors here derive from structure canonicalization. Skipped curated mismatches: %d (see tool stdout)." % len(skipped),
+        "notes": "Identity = CID + InChIKey (isomers/isotopologues share formulas, never InChIKeys; duplicate-InChIKey CIDs deduplicated keeping lowest CID). computed_properties are PubChem canonicalization outputs (kind=computed; XLogP is XLogP3). experimental_properties are MEASURED values joined only for seed molecules with conditions. PubChem reuse: mostly public-domain/US-gov data, some contributor datasets carry restrictions -- computed descriptors here derive from structure canonicalization. Skipped curated mismatches: %d (see tool stdout). FETCH GAP: in the 1M-CID run PUG-REST returned 503 ServerBusy for nearly all chunks from ~CID 904200 onward (after ~1M requests); those ~89k CIDs are absent pending a later refetch -- count reflects delivered records only." % len(skipped),
     }
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     for old in OUT_DIR.glob("part-*.json.gz"):

@@ -57,7 +57,9 @@ docs/RESEARCH.md updated with what was verified and what remains seed.
       scaled v1.3 to CID 1..20000 (19,987 unique-InChIKey compounds),
       v1.9 to CID 1..100000 (99,915 compounds, split xz parts + loader merge),
       v2.3 to CID 1..250000 (249,758 compounds, parallel PUG fetch),
-      v2.5 to CID 1..500000 (499,413 compounds, 50 parts)
+      v2.5 to CID 1..500000 (499,413 compounds, 50 parts),
+      v2.7 to CID 1..1000000 attempted: 908,932 delivered (PUG 503 throttling
+      lost most chunks from ~904200 onward; refetch deferred, gap documented)
       computed descriptors kind-tagged, measured mp/bp joined for seeds; RefChem
       collection has no FTP/PUG bulk source endpoint (tested 2026-12-09)
   computed vs measured per-field kind; NIST WebBook thermochemistry for small species
@@ -100,6 +102,8 @@ docs/RESEARCH.md updated with what was verified and what remains seed.
 - [x] v1.5 EltonTraits ingested: 15,398 bird/mammal species, 122,643 TraitObservations
       (diet/foraging/activity/body-mass, certainty codes raw), 88.8% GBIF-joined via
       species-full; MP crystal snapshot scaled 60->250/element (5,343 phases)
+- [x] v2.6 TRY categorical traits: 66,027 plant species (growth form, woodiness),
+      97.7% GBIF-joined via GBIF-corrected public release (CC BY 3.0)
 - [x] v1.6 PanTHERIA ingested: 5,416 mammal species, 104,306 observations (life-history
       traits w/ published column names; -999 excluded), 93.8% GBIF-joined
 - [x] v1.7 BAAD woody-plant traits: 656 species aggregated (median/min/max/n per variable,

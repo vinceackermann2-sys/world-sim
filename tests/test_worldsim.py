@@ -214,7 +214,7 @@ class TestCatalogsAndWorldAdd(unittest.TestCase):
 
     def test_all_catalogs_nonempty(self):
         for name in ["fields", "particles", "elements", "bodies", "molecules", "materials",
-                     "cells", "organisms", "foods", "foods-sr-legacy", "exoplanets", "isotopes", "materials-phases", "compounds", "species-skeleton", "traits", "traits-pantheria", "traits-baad"]:
+                     "cells", "organisms", "foods", "foods-sr-legacy", "exoplanets", "isotopes", "materials-phases", "compounds", "species-skeleton", "traits", "traits-pantheria", "traits-baad", "traits-try"]:
             self.assertGreater(len(self.cats[name]), 0, name)
 
     def test_solar_system_bodies_present(self):
@@ -487,7 +487,9 @@ class TestCompounds(unittest.TestCase):
         cls.comp = cls.cats["compounds"]
 
     def test_count_inchikey_identity(self):
-        self.assertGreaterEqual(len(self.comp), 490000)
+        # 908,932 delivered: PUG-REST 503 throttling lost most chunks from
+        # ~CID 904200 onward in the 1M run (refetch deferred, documented in meta)
+        self.assertGreaterEqual(len(self.comp), 900000)
         self.assertEqual(len(self.comp), self.comp.meta["count"])
         keys = [e["inchikey"] for e in self.comp.entries]
         self.assertTrue(all(keys))
@@ -659,6 +661,28 @@ class TestBaadTraits(unittest.TestCase):
         self.assertEqual(h["unit"], "m")
         self.assertAlmostEqual(h["value"], 4.253, delta=0.01)
         self.assertEqual(h["n"], 129)
+
+
+class TestTryTraits(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.cats = load_catalogs()
+        cls.tryt = cls.cats["traits-try"]
+
+    def test_try_coverage_and_join(self):
+        self.assertGreaterEqual(len(self.tryt), 60000)
+        matched = sum(1 for e in self.tryt.entries if e["gbif_key"])
+        self.assertGreater(matched / len(self.tryt), 0.95)
+        for e in self.tryt.entries:
+            for t in e["traits"]:
+                self.assertIn(t["trait_id"], ("plant_growth_form", "woodiness"))
+
+    def test_spot_oak(self):
+        oak = self.tryt.get("quercus_robur")
+        self.assertEqual(oak["family"], "Fagaceae")
+        self.assertIsNotNone(oak["gbif_key"])
+        wood = next(t for t in oak["traits"] if t["trait_id"] == "woodiness")
+        self.assertEqual(wood["value"], "woody")
 
 
 if __name__ == "__main__":
