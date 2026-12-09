@@ -65,7 +65,7 @@ class CatalogIndexTests(unittest.TestCase):
         build_index(self.path, data_dir=self.root, catalogs=["compounds", "materials-phases"])
         self.assertEqual(self.index.get("compounds", "cid_962"), compound)
         self.assertEqual(self.index.get("materials-phases", "mp-13"), crystal)
-        self.assertEqual(self.index.search("CID_962", catalog="compounds", limit=1)[0]["id"], "cid_962")
+        self.assertEqual([hit["id"] for hit in self.index.search("CID_962", catalog="compounds")], ["cid_962"])
         for query in ("cid_962", "H2O", "water", "dihydrogen monox"):
             self.assertEqual(self.index.search(query, catalog="compounds")[0]["id"], "cid_962")
         self.assertEqual(self.index.search("Fe", catalog="materials-phases")[0]["id"], "mp-13")

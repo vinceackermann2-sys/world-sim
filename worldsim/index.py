@@ -25,6 +25,7 @@ from .catalog import CATALOG_NAMES, DATA_DIR, _data_files, _read_document
 INDEX_CATALOGS = (*CATALOG_NAMES, "species-full")
 MAX_LIMIT = 100
 _BATCH_SIZE = 4096
+_CANDIDATE_LIMIT = 512
 _SCHEMA_VERSION = 1
 _TERMS = re.compile(r"[^\W_]+")
 _SEARCH_FIELDS = (
@@ -268,6 +269,8 @@ class CatalogIndex:
 
         Return compact references. Use get() to load a result's properties.
         A blank query with a catalog lists its first page in stable ID order.
+        A scoped match for a namespaced ID returns its single record. Other
+        queries rank a bounded set of full-text matches by name.
         """
         if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= MAX_LIMIT:
             raise ValueError(f"Search limit must be an integer from 1 to {MAX_LIMIT}")
@@ -293,23 +296,29 @@ class CatalogIndex:
             else:
                 terms = " AND ".join(f'"{token}"*' for token in tokens)
                 match = "{identifier name aliases}: (" + terms + ")"
+                identifier = query.strip()
                 exact = None
                 if scope is not None:
                     match = f'scope: "c{scope[0]}" AND ' + match
-                    identifier = query.strip()
                     exact = db.execute("""
                         SELECT entry_row, id, name FROM entries
                         WHERE catalog_id = ? AND id IN (?, ?, ?)
                         ORDER BY (id = ?) DESC LIMIT 1
                     """, (scope[0], identifier, identifier.lower(), identifier.upper(), identifier)).fetchone()
                 rows = [(catalog, exact[1], exact[2])] if exact else []
-                if limit > len(rows):
+                namespaced_id = exact and any(separator in identifier for separator in (":", "_", "-"))
+                if limit > len(rows) and not namespaced_id:
                     rows.extend(db.execute("""
                         SELECT c.name, e.id, e.name
-                        FROM entry_terms AS f JOIN entries AS e ON e.entry_row = f.rowid
+                        FROM (
+                            SELECT rowid FROM entry_terms
+                            WHERE entry_terms MATCH ? AND rowid != ?
+                            ORDER BY rowid LIMIT ?
+                        ) AS hits JOIN entries AS e ON e.entry_row = hits.rowid
                         JOIN catalogs AS c USING (catalog_id)
-                        WHERE entry_terms MATCH ? AND f.rank MATCH 'bm25(0, 8, 5, 2)'
-                            AND e.entry_row != ?
-                        ORDER BY f.rank LIMIT ?
-                    """, (match, exact[0] if exact else 0, limit - len(rows))).fetchall())
+                        ORDER BY (lower(e.name) = ?) DESC, (instr(lower(e.name), ?) = 1) DESC,
+                            length(e.name), e.name, e.id
+                        LIMIT ?
+                    """, (match, exact[0] if exact else 0, _CANDIDATE_LIMIT,
+                          identifier.lower(), identifier.lower(), limit - len(rows))).fetchall())
         return [{"catalog": name, "id": entry_id, "name": label} for name, entry_id, label in rows]

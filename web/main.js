@@ -54,13 +54,14 @@ async function requestCatalogAPI(endpoint, parameters) {
     return null;
   }
   const result = await response.json();
+  if (response.status === 404 && result.code === 'catalog_not_indexed') return null;
   if (!response.ok) throw new Error(result.error || `Catalog request failed (${response.status})`);
   return result;
 }
 
 async function loadStaticCatalog(name) {
   if (!catalogNames.has(name)) throw new Error(`Unknown catalog: ${name}`);
-  if (serviceOnlyCatalogs.has(name)) throw new Error('This catalog requires the World Sim service.');
+  if (serviceOnlyCatalogs.has(name)) throw new Error('This catalog requires a World Sim service index that includes it.');
   if (!catalogRequests.has(name)) {
     const load = fetch(`data/${name}.json`).then(async (response) => {
       if (!response.ok) throw new Error(`Catalog could not load (${response.status})`);

@@ -83,6 +83,10 @@ The terrain demo has separate dynamics. GitHub Pages supports the static
 demo and small catalog files. The large indexed catalogs and Orbital Lab
 require the service.
 
+For a smaller index, repeat the `--catalog` option for the catalogs you want
+to index, such as `--build-index --catalog compounds`. Smaller catalog files
+can still be browsed directly.
+
 Use **Orbital Lab** to load the Sun–Earth example, edit initial positions,
 velocities and timestep, then run or scrub the resulting trajectory. It calls
 the same Newtonian solver as the Python API. The example uses circular initial
@@ -94,6 +98,7 @@ Reducing the timestep is a separate convergence check.
 `GET /api/catalogs` returns the indexed snapshots and record counts.
 `GET /api/search?catalog=elements&q=neon&limit=20` returns compact references.
 `GET /api/entry?catalog=elements&id=ne` returns a record and catalog metadata.
+Name searches return a bounded shortlist. Use a catalog and ID for an exact lookup.
 For simulation, GET `/api/orbit-example` and POST the returned JSON, optionally
 edited, to `/api/simulate`. The output contains sampled states, diagnostics,
 and the model's scope. `GET /api/models` describes the available model.

@@ -71,7 +71,10 @@ class WorldSimHandler(SimpleHTTPRequestHandler):
             elif url.path in ("/api/search", "/api/entry"):
                 metadata = next((row for row in self.index.catalogs() if row["name"] == catalog), None)
                 if metadata is None:
-                    self._api_error(HTTPStatus.NOT_FOUND, "Catalog is missing from this index")
+                    self.send_json(HTTPStatus.NOT_FOUND, {
+                        "error": "Catalog is missing from this index",
+                        "code": "catalog_not_indexed",
+                    })
                     return
                 if url.path == "/api/search":
                     term = query.get("q", [""])[0].strip()
@@ -123,6 +126,7 @@ def main(argv=None):
     if args.catalog and not args.build_index:
         parser.error("--catalog requires --build-index")
     if args.build_index:
+        print(f"Building {args.db} from checked-in catalog snapshots…", flush=True)
         for name, count in build_index(args.db, catalogs=args.catalog).items():
             print(f"{name}: {count:,}", flush=True)
     if not args.db.is_file():

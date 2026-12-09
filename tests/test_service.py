@@ -104,6 +104,11 @@ class TestWorldSimHTTP(unittest.TestCase):
         full = self.read_json("/api/entry?catalog=elements&id=ne")
         self.assertEqual(full["entry"]["atomic_number"], 10)
         self.assertIn("source", full["meta"])
+        with self.assertRaises(HTTPError) as error:
+            self.read_json("/api/entry?catalog=particles&id=electron")
+        with error.exception as response:
+            self.assertEqual(response.code, 404)
+            self.assertEqual(json.load(response)["code"], "catalog_not_indexed")
 
     def test_experiment_route(self):
         spec = self.read_json("/api/orbit-example")
