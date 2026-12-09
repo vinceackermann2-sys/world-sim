@@ -487,7 +487,7 @@ class TestCompounds(unittest.TestCase):
         cls.comp = cls.cats["compounds"]
 
     def test_count_inchikey_identity(self):
-        self.assertGreaterEqual(len(self.comp), 99000)
+        self.assertGreaterEqual(len(self.comp), 240000)
         self.assertEqual(len(self.comp), self.comp.meta["count"])
         keys = [e["inchikey"] for e in self.comp.entries]
         self.assertTrue(all(keys))

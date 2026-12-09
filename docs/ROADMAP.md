@@ -55,7 +55,8 @@ docs/RESEARCH.md updated with what was verified and what remains seed.
 - Molecules: PubChem CID ingestion (RefChem subset first), InChIKey identity,
   [x] v1.0 snapshot: 2,018 compounds via PUG-REST (CID 1..2000 + curated validated),
       scaled v1.3 to CID 1..20000 (19,987 unique-InChIKey compounds),
-      v1.9 to CID 1..100000 (99,915 compounds, split xz parts + loader merge)
+      v1.9 to CID 1..100000 (99,915 compounds, split xz parts + loader merge),
+      v2.3 to CID 1..250000 (249,758 compounds, parallel PUG fetch)
       computed descriptors kind-tagged, measured mp/bp joined for seeds; RefChem
       collection has no FTP/PUG bulk source endpoint (tested 2026-12-09)
   computed vs measured per-field kind; NIST WebBook thermochemistry for small species
