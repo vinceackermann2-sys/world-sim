@@ -46,6 +46,10 @@ docs/RESEARCH.md updated with what was verified and what remains seed.
   adopted dataset-by-dataset; JSON Schema validation in CI
 - Elements regenerated from CIAAW/IUPAC canonical tables (replacing seed compilation);
   isotope table v1 from AME2020/NUBASE2020 for stable+primordial nuclides (286)
+- [x] v0.7 isotope ingestion complete: AME2020 masses (3,558) joined to NUBASE2020
+      (5,823 entries incl. isomers/levels/resonances: half-lives incl. Ty–Yy scales,
+      decay modes with branching %, isotopic abundances, spin/parity, discovery year);
+      NUBASE 'stbl' count 253 documented vs literature 251 (124Xe/126Xe)
 
 ## Phase 2 — Chemistry & materials at scale
 - Molecules: PubChem CID ingestion (RefChem subset first), InChIKey identity,

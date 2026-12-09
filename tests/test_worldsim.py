@@ -214,7 +214,7 @@ class TestCatalogsAndWorldAdd(unittest.TestCase):
 
     def test_all_catalogs_nonempty(self):
         for name in ["fields", "particles", "elements", "bodies", "molecules", "materials",
-                     "cells", "organisms", "foods", "exoplanets"]:
+                     "cells", "organisms", "foods", "exoplanets", "isotopes"]:
             self.assertGreater(len(self.cats[name]), 0, name)
 
     def test_solar_system_bodies_present(self):
@@ -364,6 +364,45 @@ class TestExoplanets(unittest.TestCase):
         ex = self.cats["exoplanets"]
         null_radius = sum(1 for e in ex.entries if e["radius_earth"] is None)
         self.assertGreater(null_radius, 0)  # unmeasured stays null, never invented
+
+
+class TestIsotopes(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.cats = load_catalogs()
+        cls.iso = cls.cats["isotopes"]
+
+    def test_counts_match_ame2020_nubase2020(self):
+        self.assertEqual(len(self.iso), self.iso.meta["count"])
+        self.assertEqual(self.iso.meta["ground_states"], 3558)
+        # NUBASE2020 'stbl' flag count (incl. 124Xe/126Xe; literature often cites 251)
+        self.assertEqual(self.iso.meta["observationally_stable_ground_states"], 253)
+        ids = [e["id"] for e in self.iso.entries]
+        self.assertEqual(len(ids), len(set(ids)))
+
+    def test_spot_nuclides(self):
+        c12 = self.iso.get("12c")
+        self.assertEqual(c12["mass_excess_kev"], 0.0)  # definition of the dalton
+        self.assertEqual(c12["atomic_mass_u"], 12.0)
+        self.assertTrue(c12["observationally_stable"])
+        self.assertIsNone(c12["half_life_s"])  # stable => null, never 0
+        self.assertAlmostEqual(c12["isotopic_abundance_percent"], 98.94, delta=0.05)
+        fe56 = self.iso.get("56fe")
+        self.assertAlmostEqual(fe56["atomic_mass_u"], 55.9349355, delta=1e-6)
+        self.assertAlmostEqual(fe56["binding_per_nucleon_mev"], 8.790, delta=0.01)
+        self.assertAlmostEqual(fe56["isotopic_abundance_percent"], 91.754, delta=0.01)
+        year_s = 365.25 * 86400
+        u238 = self.iso.get("238u")
+        self.assertAlmostEqual(u238["half_life_s"] / year_s, 4.463e9, delta=1e7)
+        self.assertEqual(u238["decay_modes"][0], {"mode": "A", "intensity_percent": 100.0})
+        c14 = self.iso.get("14c")
+        self.assertAlmostEqual(c14["half_life_s"] / year_s, 5700, delta=60)
+        self.assertEqual(c14["decay_modes"], [{"mode": "B-", "intensity_percent": 100.0}])
+
+    def test_long_half_life_units(self):
+        year_s = 365.25 * 86400
+        bi209 = self.iso.get("209bi")
+        self.assertAlmostEqual(bi209["half_life_s"] / year_s, 2.01e19, delta=1e17)
 
 
 if __name__ == "__main__":
