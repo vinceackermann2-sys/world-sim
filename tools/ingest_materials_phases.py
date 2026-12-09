@@ -27,18 +27,19 @@ attributes in this snapshot and are therefore absent, not zero.
 Run: python tools/ingest_materials_phases.py
 """
 
-import json, urllib.parse, urllib.request
+import json, lzma, time, urllib.parse, urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "data" / "materials-phases.json"
+OUT_DIR = ROOT / "data" / "materials-phases"
 BASE = "https://optimade.materialsproject.org/v1/structures"
 SAMPLE_ELEMENTS = ["H", "Li", "B", "C", "N", "O", "F", "Na", "Mg", "Al", "Si", "P", "S", "Cl",
                    "K", "Ca", "Ti", "Cr", "Mn", "Fe", "Co", "Ni", "Cu", "Zn", "Ga", "Ge",
                    "Ag", "Sn", "I", "W", "Pt", "Au", "Pb"]
 PAGE_LIMIT = 500  # server rejects page_limit=1000 (403, verified)
-PER_ELEMENT_CAP = 1500  # via page_offset pagination (500/page)
-MAX_NSITES = 32
+PER_ELEMENT_CAP = 3000  # via page_offset pagination (500/page)
+MAX_NSITES = 64
+PART_SIZE = 10000  # split xz storage (single-file JSON grew past comfortable serving size)
 FIELDS = ("elements,nelements,chemical_formula_descriptive,chemical_formula_reduced,"
           "chemical_formula_hill,nsites,lattice_vectors,cartesian_site_positions,"
           "species_at_sites,_mp_stability,_mp_chemical_system,immutable_id")
@@ -55,8 +56,16 @@ def fetch_page(element):
             "response_fields": FIELDS,
         })
         req = urllib.request.Request(f"{BASE}?{q}", headers={"User-Agent": "world-sim/0.9 github"})
-        with urllib.request.urlopen(req, timeout=180) as r:
-            page = json.loads(r.read())["data"]
+        page = None
+        for _try in range(4):
+            try:
+                with urllib.request.urlopen(req, timeout=180) as r:
+                    page = json.loads(r.read())["data"]
+                break
+            except Exception:
+                time.sleep(3)
+        if page is None:
+            raise RuntimeError(f"page failed for {element} offset={offset}")
         out.extend(page)
         if len(page) < PAGE_LIMIT:
             break
@@ -176,26 +185,34 @@ def main():
         })
     print(f"elemental supplement: +{len(extra)} -> {len(entries)}")
     entries.sort(key=lambda e: e["id"])
-    doc = {
-        "meta": {
-            "name": "materials-phases",
-            "level": 4,
-            "source": "Materials Project OPTIMADE endpoint snapshot (https://optimade.materialsproject.org/v1/structures), retrieved 2026-12-09. See tools/ingest_materials_phases.py for sampling + provenance.",
-            "endpoint_data_available_reported": 154387,
-            "retrieved": "2026-12-09",
-            "count": len(entries),
-            "sampling": f"first {PER_ELEMENT_CAP} structures per element in {SAMPLE_ELEMENTS} matching nsites<={MAX_NSITES} (page_offset pagination, {PAGE_LIMIT}/page), provider order, deduplicated by mp-id (biased convenience snapshot, not random, not complete)",
-            "units": {"lattice_vectors_angstrom": "Angstrom", "cartesian_site_positions_angstrom": "Angstrom",
-                      "density_g_cm3_derived": "g/cm^3 computed from DFT cell volume + CIAAW masses",
-                      "formation_energy_per_atom_eV": "eV/atom (DFT, per-functional keys)",
-                      "energy_above_hull_per_atom_eV": "eV/atom (DFT, per-functional keys)"},
-            "license": "CC BY 4.0 (Materials Project core data; per-entry license tag CC-BY-4.0)",
-            "notes": "DFT computed crystal phases (ideal 0 K structures), NOT measured material samples: measured densities/conductivities/hardness live in data/materials.json (with conditions) and must not be conflated with these. Functionals: GGA/GGA+U and r2SCAN stability where present. Band gaps not served by this endpoint snapshot.",
-        },
-        "entries": entries,
+    global_meta = {
+        "name": "materials-phases",
+        "level": 4,
+        "source": "Materials Project OPTIMADE endpoint snapshot (https://optimade.materialsproject.org/v1/structures), retrieved 2026-12-09. See tools/ingest_materials_phases.py for sampling + provenance.",
+        "endpoint_data_available_reported": 154387,
+        "retrieved": "2026-12-09",
+        "count": len(entries),
+        "sampling": f"first {PER_ELEMENT_CAP} structures per element in {SAMPLE_ELEMENTS} matching nsites<={MAX_NSITES} (page_offset pagination, {PAGE_LIMIT}/page), provider order, deduplicated by mp-id (biased convenience snapshot, not random, not complete)",
+        "storage": f"split into {PART_SIZE}-entry xz-compressed JSON parts under data/materials-phases/ (loader merges transparently)",
+        "units": {"lattice_vectors_angstrom": "Angstrom", "cartesian_site_positions_angstrom": "Angstrom",
+                  "density_g_cm3_derived": "g/cm^3 computed from DFT cell volume + CIAAW masses",
+                  "formation_energy_per_atom_eV": "eV/atom (DFT, per-functional keys)",
+                  "energy_above_hull_per_atom_eV": "eV/atom (DFT, per-functional keys)"},
+        "license": "CC BY 4.0 (Materials Project core data; per-entry license tag CC-BY-4.0)",
+        "notes": "DFT computed crystal phases (ideal 0 K structures), NOT measured material samples: measured densities/conductivities/hardness live in data/materials.json (with conditions) and must not be conflated with these. Functionals: GGA/GGA+U and r2SCAN stability where present. Band gaps not served by this endpoint snapshot.",
     }
-    OUT.write_text(json.dumps(doc, indent=1), encoding="utf-8")
-    print(f"wrote {len(entries)} crystal phases -> {OUT}")
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    for old in OUT_DIR.glob("part-*.json.xz"):
+        old.unlink()
+    for pi in range(0, len(entries), PART_SIZE):
+        part_entries = entries[pi:pi + PART_SIZE]
+        part_meta = {**global_meta, "part": pi // PART_SIZE + 1, "part_entries": len(part_entries)}
+        with lzma.open(OUT_DIR / f"part-{pi // PART_SIZE + 1:05d}.json.xz", "wt", encoding="utf-8", preset=6) as fh:
+            json.dump({"meta": part_meta, "entries": part_entries}, fh, indent=1)
+    legacy = ROOT / "data" / "materials-phases.json"
+    if legacy.exists():
+        legacy.unlink()
+    print(f"wrote {len(entries)} crystal phases in {(len(entries) - 1) // PART_SIZE + 1} parts -> {OUT_DIR}")
     for probe in ("Fe", "Si", "Cu"):
         hit = next((e for e in entries if e["chemical_formula_reduced"] == probe), None)
         print(probe, None if hit is None else (hit["id"], hit["density_g_cm3_derived"], hit["formation_energy_per_atom_eV"]))

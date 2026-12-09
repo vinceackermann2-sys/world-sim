@@ -66,6 +66,7 @@ docs/RESEARCH.md updated with what was verified and what remains seed.
       sampling + elemental allotropes), lattice/sites, derived densities, formation
       energies under GGA+U/r2SCAN, per-entry CC-BY-4.0 tags (tools/ingest_materials_phases.py)
 - [x] v1.8 MP scaled via page_offset pagination to 1,500/element: 31,164 phases (64 MB)
+- [x] v2.0 MP scaled to 3,000/element, nsites<=64: 58,919 phases in split xz parts
 - Interaction potentials registry (LJ, Buckingham, Morse, EAM) with validity domains
 - Reaction edges with ΔG/barrier/conditions (reactivity as graph, not scalar)
 

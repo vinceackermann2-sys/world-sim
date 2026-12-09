@@ -448,7 +448,7 @@ class TestMaterialsPhases(unittest.TestCase):
         cls.phases = cls.cats["materials-phases"]
 
     def test_snapshot_count_and_license_tags(self):
-        self.assertGreaterEqual(len(self.phases), 25000)
+        self.assertGreaterEqual(len(self.phases), 50000)
         self.assertEqual(len(self.phases), self.phases.meta["count"])
         for e in self.phases.entries:
             self.assertEqual(e["license"], "CC-BY-4.0")
