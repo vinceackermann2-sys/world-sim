@@ -12,8 +12,9 @@ docs/RESEARCH.md updated with what was verified and what remains seed.
 - [x] Seed catalogs: particles (24 types incl. composites + labelled hypotheticals),
       elements (all 118, CIAAW saw_kind regimes), solar-system bodies
       (Sun, 8 planets, Moon, 2 dwarfs), molecules/materials/cells/organisms/foods seeds
-- [x] 22 tests (CIAAW regime counts, charge/mass bookkeeping, orbital mechanics,
-      energy drift, diffusion conservation) + cross-scale demo
+- [x] 29 tests (CIAAW regime counts, charge/mass bookkeeping, orbital mechanics,
+      energy drift, diffusion conservation, elephant fall/impact, electron E-field)
+      + cross-scale demo + literal scenes (electron inspect/field, elephant walk/ledge/fall)
 - [x] Biology research audit: COL >2.2M species, USDA FDC semantics, Chave allometry law + test
 
 ## Phase 1 — Audit & quantity envelope

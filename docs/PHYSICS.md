@@ -71,6 +71,27 @@ Aerobic respiration is its reverse; ATP hydrolysis ΔG°′ ≈ −30.5 kJ/mol
 under standard biochemical conditions (in-cell values differ).
 Kleiber's law (B ∝ M^3/4) is empirical with wide scatter — a prior, not law.
 
+## Scene dynamics (v0.2, declared approximations)
+
+Implemented in `worldsim/scene.py`. These are *scene* models: real laws
+(gravity, qE/m) plus declared effective parameters for the parts no simple
+law covers (gait, soil). Parameters live in the catalogs, not in code.
+
+| Quantity | Formula / value | Status |
+|---|---|---|
+| Elephant weight | m·g, m = instance choice inside catalogued range (4800 kg of 2700–6000) | law + declared instance |
+| Hoof pressure | W / (4·π·(d/2)²), d = 0.35 m catalogued foot diameter → ~122 kPa standing | derived |
+| Turf sink (static) | pressure / compression stiffness (grassland_turf catalog parameter) → ~0.15 m | effective soil model |
+| Walking | kinematic gait at catalogued 1.4 m/s, acceleration ≤ μ·g (μ = 0.5 turf) | declared approximation (no leg torque/inverse dynamics) |
+| Fall | ballistic under g = 9.80665 m/s² from the moment terrain drops >0.35 m below feet (leg extension) | law |
+| Landing peak force | W + KE/d_stop, d_stop = leg flex 0.35 m + soil 0.10 m (declared) → 5.46× weight for a 2 m ledge fall | energy-conservation derivation with declared stopping distance |
+| Electron in E-field | a = qE/m with catalogued q = −e, CODATA m_e → −1.76e14 m/s² at 1000 V/m | law (classical expectation-value trajectory; QM wavefunction underneath) |
+| de Broglie | λ = h/(γ·m·v) | law |
+
+Not modelled (declared): elephant rotation/torque, soft-tissue injury,
+individual leg inverse dynamics, soil plasticity/hysteresis, relativistic
+electron motion near c, quantum spreading of electron wavepackets.
+
 ## Cosmology (statistical level only)
 
 ΛCDM parameters are *parameters* (Ωm ≈ 0.315, ΩΛ ≈ 0.685, H₀ tension

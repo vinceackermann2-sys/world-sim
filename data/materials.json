@@ -12,6 +12,8 @@
     {"id": "copper", "name": "Copper (pure)", "density_kg_m3": 8960, "melt_k": 1357.77, "specific_heat_j_kg_k": 385, "thermal_conductivity_w_m_k": 401},
     {"id": "aluminium", "name": "Aluminium (pure)", "density_kg_m3": 2700, "melt_k": 933.47, "specific_heat_j_kg_k": 897, "thermal_conductivity_w_m_k": 237},
     {"id": "silicon", "name": "Silicon", "density_kg_m3": 2329, "melt_k": 1687, "specific_heat_j_kg_k": 705, "thermal_conductivity_w_m_k": 149, "notes": "semiconductor; conductivity strongly doping-dependent"},
+    {"id": "grassland_turf", "name": "Grassland turf (grass over topsoil)", "friction_mu": 0.5, "compression_stiffness_pa_per_m": 800000, "notes": "scene ground surface: grass root mat over topsoil. friction_mu is kinetic-ish effective hoof/foot-on-grass coefficient (declared scene parameter, varies wet/dry). stiffness: vertical pressure per metre of sink (declared effective soil parameter)."},
+    {"id": "topsoil", "name": "Topsoil (loam)", "density_kg_m3": 1200, "friction_mu": 0.6, "compression_stiffness_pa_per_m": 1200000, "notes": "density typical moist loam range 1000-1400 kg/m3; scene stiffness is an effective declared parameter, not a universal constant."},
     {"id": "oak_wood", "name": "Oak wood", "density_kg_m3_range": [650, 800], "specific_heat_j_kg_k": 2400, "thermal_conductivity_w_m_k": 0.17, "notes": "biological material: density varies by species/season/moisture - range is the value"},
     {"id": "soda_lime_glass", "name": "Soda-lime glass", "density_kg_m3": 2500, "specific_heat_j_kg_k": 840, "thermal_conductivity_w_m_k": 1.0, "notes": "amorphous solid; softens over a range instead of a sharp melt point"}
   ]

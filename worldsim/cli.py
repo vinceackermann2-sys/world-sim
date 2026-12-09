@@ -23,6 +23,13 @@ def main(argv: list[str] | None = None) -> int:
 
     p_demo = sub.add_parser("demo", help="run the cross-scale demo")
 
+    p_describe = sub.add_parser("describe", help="inspect one catalogued thing (values + derived quantities)")
+    p_describe.add_argument("catalog")
+    p_describe.add_argument("entry_id")
+
+    p_scene = sub.add_parser("scene", help="run a placed-entity scene: elephant (walk/fall) or electron (E-field)")
+    p_scene.add_argument("scene", choices=["elephant", "electron"])
+
     args = parser.parse_args(argv)
     catalogs = load_catalogs()
 
@@ -37,6 +44,17 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "counts":
         for name, cat in catalogs.items():
             print(f"{name:<12} {len(cat)}  ({cat.meta.get('source', 'no source recorded')})")
+        return 0
+    if args.command == "describe":
+        from .scene import describe_entry
+
+        print(json.dumps(describe_entry(catalogs, args.catalog, args.entry_id), indent=2))
+        return 0
+    if args.command == "scene":
+        from .scene import run_electron_field_demo, run_elephant_ledge_demo
+
+        report = run_elephant_ledge_demo(catalogs) if args.scene == "elephant" else run_electron_field_demo(catalogs)
+        print(json.dumps(report, indent=2))
         return 0
     if args.command == "demo":
         import importlib.util

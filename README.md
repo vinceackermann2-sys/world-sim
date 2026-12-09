@@ -48,11 +48,13 @@ L0 fields/constants/forces
 ```bash
 git clone https://github.com/vinceackermann2-sys/world-sim.git
 cd world-sim
-python -m unittest discover -s tests -v   # 22 tests: CIAAW regimes, atom building, orbits, allometry
+python -m unittest discover -s tests -v   # 29 tests: CIAAW regimes, atom building, orbits, scenes
 python -m worldsim counts                  # catalog sizes + sources
-python -m worldsim list particles
-python -m worldsim info elements fe
+python -m worldsim describe particles electron   # drag one in, see exactly what it is
+python -m worldsim scene elephant          # elephant on grass: walks, ledge, falls, lands
+python -m worldsim scene electron          # one electron in a 1000 V/m field
 python examples/demo.py                    # particles → C-12 → H2O → plant cell → sweet potato → Sun-Earth orbit
+python examples/elephant_electron.py       # the literal scenes, narrated
 ```
 
 As a library — the "drag anything into the world" API:
@@ -81,11 +83,13 @@ Unknown catalog ids raise immediately — nothing is silently invented.
 | molecules | 10 seed species | computed molar masses; PubChem Phase 2 |
 | materials | 7 seed materials (typical values + ranges) | handbook seed; MP/OQMD Phase 2 |
 | cells | 5 archetypes (animal/plant/bacterial/red blood/neuron) | organelle inventories checked vs cell-biology refs; Cell Ontology parametrization Phase 3 |
-| organisms | 6 seed examples (human, oak, sweet potato plant, mouse, E. coli, yeast) | seed only; GBIF Phase 3 |
+| organisms | 7 seed examples (human, oak, sweet potato plant, mouse, E. coli, yeast, African elephant) | seed only; Catalogue of Life Phase 3 |
 | foods | 9 base foods per 100 g (USDA-style) | seed; USDA FDC Phase 3 |
 
 Engine: CODATA-2022 constants, law registry with validity domains,
-Newtonian N-body gravity, Fick diffusion with stability guard.
+Newtonian N-body gravity, Fick diffusion with stability guard, and 2-D
+scenes (`worldsim/scene.py`): elephant walking/falling on grass terrain
+with hoof pressure + impact forces, electron in an electric field.
 Language plan (see ARCHITECTURE): language-neutral JSON data → Python
 reference engine (now) → benchmark-gated Rust kernels → TypeScript UI.
 

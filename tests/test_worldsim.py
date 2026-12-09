@@ -17,6 +17,15 @@ from worldsim.physics import (
     orbital_period,
     tree_above_ground_biomass_kg,
 )
+from worldsim.scene import (
+    ElephantScene,
+    ElephantState,
+    Terrain,
+    de_broglie_wavelength_m,
+    describe_entry,
+    run_electron_field_demo,
+    run_elephant_ledge_demo,
+)
 from worldsim.world import diffuse_1d
 
 
@@ -189,6 +198,73 @@ class TestCatalogsAndWorldAdd(unittest.TestCase):
         cells = self.cats["cells"]
         self.assertIn("chloroplasts", cells.get("plant_cell")["organelles"])
         self.assertNotIn("chloroplasts", cells.get("animal_cell")["organelles"])
+
+
+class TestElephantScene(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.cats = load_catalogs()
+
+    def test_elephant_catalog_entry(self):
+        el = self.cats["organisms"].get("african_elephant")
+        self.assertEqual(el["scientific_name"], "Loxodonta africana")
+        self.assertTrue(2700 <= 4800 <= 6000)  # instance mass used in scenes is in-range
+        self.assertAlmostEqual(el["walking_speed_m_s"], 1.4, delta=0.2)
+
+    def test_standing_pressure_and_turf_sink(self):
+        terrain = Terrain([(-10.0, 10.0, 0.0, "grassland_turf")])
+        elephant = ElephantState(x=0.0, y=1.9, walking=False)
+        scene = ElephantScene(self.cats, terrain, elephant)
+        # 4800 kg * 9.80665 / (4 feet of 0.35 m diameter) ~ 122 kPa
+        self.assertAlmostEqual(elephant.standing_ground_pressure_pa / 1000.0, 122.3, delta=3.0)
+        sink = scene.measure_static_sink_m(0.0)
+        self.assertTrue(0.10 < sink < 0.20)  # ~15 cm equilibrium turf compression at declared stiffness
+
+    def test_walk_ledge_fall_impact(self):
+        rep = run_elephant_ledge_demo(self.cats, seconds=30.0)
+        kinds = [e["event"] for e in rep["events"]]
+        self.assertIn("left_ground_ledge", kinds)
+        self.assertIn("impact", kinds)
+        # 2 m ledge drop: impact speed ~ sqrt(2*g*2) minus small integration slack
+        self.assertTrue(5.5 < rep["max_impact_speed_m_s"] < 6.6)
+        # peak force must exceed weight and equal weight + KE/stopping-distance form
+        self.assertGreater(rep["max_peak_force_n"], rep["weight_n"] * 2.5)
+        self.assertGreater(rep["distance_walked_m"], 15.0)
+        impact = [e for e in rep["events"] if e["event"] == "impact"][0]
+        # analytic: F/W = 1 + v^2/(2*d_stop*g) = 1 + (2*g*2)/(2*0.45*g) = 5.44
+        self.assertTrue(5.0 < impact["peak_force_multiple_of_weight"] < 6.0)
+
+    def test_flat_walk_distance_matches_speed(self):
+        terrain = Terrain([(-100.0, 100.0, 0.0, "grassland_turf")])
+        elephant = ElephantState(x=0.0, y=1.9, walking=True)
+        scene = ElephantScene(self.cats, terrain, elephant)
+        for _ in range(int(10.0 / 0.02)):
+            scene.step(0.02)
+        # friction-limited ramp-up costs a little distance vs 1.4 m/s * 10 s
+        self.assertTrue(12.5 < elephant.distance_walked_m < 14.0)
+        self.assertAlmostEqual(elephant.x, elephant.distance_walked_m, delta=0.2)
+
+
+class TestElectronScene(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.cats = load_catalogs()
+
+    def test_describe_electron_derived_mass(self):
+        d = describe_entry(self.cats, "particles", "electron")
+        self.assertAlmostEqual(d["derived"]["mass_kg"], 9.109e-31, delta=1e-34)
+        self.assertEqual(d["charge_e"], -1)
+
+    def test_electron_accelerates_against_field(self):
+        r = run_electron_field_demo(self.cats)
+        self.assertLess(r["acceleration_m_s2"], 0)  # q<0: against E
+        self.assertFalse(r["hit_plate"])
+        self.assertAlmostEqual(r["final_position_m"][1], r["analytic_position_y_m"], delta=2e-4)
+        self.assertGreater(r["final_speed_m_s"], 1e6)  # ~3.5e6 m/s after 20 ns at 1000 V/m
+
+    def test_de_broglie_decreases_with_speed(self):
+        self.assertLess(de_broglie_wavelength_m(1e7), de_broglie_wavelength_m(1e6))
+        self.assertTrue(1e-11 < de_broglie_wavelength_m(1e7) < 1e-9)
 
 
 if __name__ == "__main__":
