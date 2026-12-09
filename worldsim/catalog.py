@@ -42,6 +42,7 @@ CATALOG_NAMES = [
     "traits-pantheria",
     "traits-baad",
     "traits-try",
+    "proteins",
 ]
 
 

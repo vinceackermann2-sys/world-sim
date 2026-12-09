@@ -779,7 +779,7 @@ function derivedLines(type, e) {
     lines.push(['charge check', '2×(+2/3) + (−1/3) = +1 ✓']);
     lines.push(['mass note', '938 MeV is mostly QCD field energy, not current-quark masses']);
   }
-  if (['isotopes', 'elements', 'compounds', 'exoplanets', 'species-skeleton', 'materials-phases'].includes(type)) {
+  if (['isotopes', 'elements', 'compounds', 'exoplanets', 'species-skeleton', 'materials-phases', 'materials', 'cells', 'proteins'].includes(type)) {
     lines.push(['visual', 'data-driven representation generated from this catalog entry (real GLB where available); visual scale enlarged — trust the catalog values above for real size/mass']);
   }
   return lines;
@@ -1320,6 +1320,121 @@ function buildCrystal(entry) {
   g.position.y = 0.2;
   return g;
 }
+function buildMaterialGeneric(entry) {
+  const g = new THREE.Group();
+  const id = (entry.id || '') + ' ' + (entry.name || '').toLowerCase();
+  if (/wood|bamboo|balsa|mahogany|walnut|pine/.test(id)) {
+    const log = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 1.7, 14),
+      new THREE.MeshStandardMaterial({ color: 0x8a5a33, roughness: 0.95 }));
+    log.rotation.z = Math.PI / 2;
+    log.position.y = 0.36;
+    g.add(log);
+    for (const sx of [-0.86, 0.86]) {
+      const end = new THREE.Mesh(new THREE.CircleGeometry(0.3, 20),
+        new THREE.MeshStandardMaterial({ color: 0xd9b380, roughness: 0.9 }));
+      end.position.set(sx, 0.36, 0);
+      end.rotation.y = sx > 0 ? Math.PI / 2 : -Math.PI / 2;
+      g.add(end);
+    }
+  } else if (/plastic|poly|pvc|pet_|nylon|ptfe|silicone|polystyrene|polycarbonate/.test(id)) {
+    const hue = (id.split('').reduce((a, c) => a + c.charCodeAt(0), 0) % 360) / 360;
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.45, 0.85),
+      new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(hue, 0.55, 0.5), roughness: 0.35 }));
+    slab.position.y = 0.24;
+    g.add(slab);
+  } else if (entry.thermal_conductivity_w_m_k > 50 || /steel|titanium|zinc|lead|nickel|chromium|silver|gold|platinum|tungsten|iron|copper|aluminium/.test(id)) {
+    const colHex = /gold/.test(id) ? 0xd4af37 : /copper/.test(id) ? 0xb87333 : /silver|aluminium/.test(id) ? 0xd8dce2 : 0x9aa0a6;
+    const ingot = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.42, 0.65),
+      new THREE.MeshStandardMaterial({ color: colHex, metalness: 0.95, roughness: 0.32 }));
+    ingot.position.y = 0.22;
+    g.add(ingot);
+  } else {
+    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.55, 0),
+      new THREE.MeshStandardMaterial({ color: 0x9a958c, roughness: 0.95, flatShading: true }));
+    rock.scale.y = 0.7;
+    rock.position.y = 0.35;
+    g.add(rock);
+  }
+  return g;
+}
+function buildCell(entry) {
+  const g = new THREE.Group();
+  const maxD = (entry.diameter_um_range || [20, 20])[1];
+  const R = Math.max(0.28, Math.min(1.1, maxD * 0.02));
+  const membrane = new THREE.Mesh(new THREE.SphereGeometry(R, 24, 18),
+    new THREE.MeshStandardMaterial({ color: entry.cell_wall ? 0x7fae5a : 0xe8a0a0, transparent: true, opacity: 0.35, roughness: 0.4 }));
+  membrane.position.y = R;
+  g.add(membrane);
+  if (entry.cell_wall) {
+    const wall = new THREE.Mesh(new THREE.SphereGeometry(R * 1.07, 18, 12),
+      new THREE.MeshBasicMaterial({ color: 0x5d8a3c, wireframe: true, transparent: true, opacity: 0.5 }));
+    wall.position.y = R;
+    g.add(wall);
+  }
+  if (entry.id === 'red_blood_cell') {
+    membrane.material.opacity = 0.95;
+    membrane.material.color.set(0xc0392b);
+    membrane.scale.y = 0.35;
+    membrane.position.y = R * 0.35;
+    return g;
+  }
+  if (entry.nucleus) {
+    const nuc = new THREE.Mesh(new THREE.SphereGeometry(R * 0.34, 16, 12),
+      new THREE.MeshStandardMaterial({ color: 0x7d4fa6, roughness: 0.5 }));
+    nuc.position.set(R * 0.15, R * 1.05, 0);
+    g.add(nuc);
+  }
+  const organelles = (entry.organelles || []).filter((o) =>
+    !['nucleus', 'plasma_membrane', 'cell_wall'].includes(o));
+  const pts = fibPoints(Math.max(1, organelles.length), R * 0.72);
+  organelles.forEach((name, i) => {
+    let col = 0xd98a9a, r = R * 0.17, sy = 1;
+    if (/mitochondria/.test(name)) { col = 0xe67e22; sy = 0.65; }
+    else if (/chloroplast/.test(name)) { col = 0x2ecc71; sy = 0.5; }
+    else if (/ribosome/.test(name)) { col = 0x88aaff; r = R * 0.06; }
+    else if (/vacuole/.test(name)) { col = 0xcfe8ff; r = R * 0.4; }
+    else if (/golgi/.test(name)) { col = 0xf39c6a; }
+    else if (/lysosome|peroxisome|granule/.test(name)) { col = 0xf1c40f; r = R * 0.1; }
+    else if (/nucleoid/.test(name)) { col = 0x7d4fa6; r = R * 0.3; }
+    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10),
+      new THREE.MeshStandardMaterial({ color: col, roughness: 0.6, transparent: /vacuole/.test(name), opacity: /vacuole/.test(name) ? 0.5 : 1 }));
+    m.position.copy(pts[i]); m.position.y += R;
+    m.scale.set(1.4, sy, 1);
+    g.add(m);
+  });
+  return g;
+}
+function buildProtein(entry) {
+  const g = new THREE.Group();
+  const aa = entry.amino_acid_count || 100;
+  const structure = (entry.structure || '').toLowerCase();
+  if (/fibrous|triple helix|helix|filament|network/.test(structure) || /collagen|elastin|keratin/.test(entry.id || '')) {
+    const pts = [];
+    const turns = Math.max(4, Math.min(40, aa / 25));
+    for (let i = 0; i <= 120; i++) {
+      const t = i / 120;
+      const a = t * turns * Math.PI * 2;
+      pts.push(new THREE.Vector3((t - 0.5) * 2.2, Math.cos(a) * 0.16, Math.sin(a) * 0.16));
+    }
+    const tube = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, 0.055, 8),
+      new THREE.MeshStandardMaterial({ color: 0xd98a4a, roughness: 0.6 }));
+    tube.position.y = 0.3;
+    g.add(tube);
+    return g;
+  }
+  const beads = Math.min(220, Math.max(12, aa));
+  const R = Math.max(0.3, Math.min(1.1, 0.35 * Math.cbrt(entry.mass_kda || 50)));
+  const pts = fibPoints(beads, R);
+  const cA = new THREE.Color(0x2a9d8f), cB = new THREE.Color(0xe76f51);
+  for (let i = 0; i < beads; i++) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6),
+      new THREE.MeshStandardMaterial({ color: i % 7 < 3 ? cA : cB, roughness: 0.55 }));
+    m.position.copy(pts[i]); m.position.y += R;
+    g.add(m);
+  }
+  return g;
+}
 function buildSpeciesGeneric(entry) {
   const g = new THREE.Group();
   const kingdom = entry.kingdom || '';
@@ -1397,7 +1512,8 @@ function makeGenericBody(group, entry) {
   const box = new THREE.Box3().setFromObject(group);
   const size = box.getSize(new THREE.Vector3());
   const r = Math.max(0.08, Math.min(3, Math.max(size.x, size.z) / 2 || size.y / 2));
-  const mass = Math.max(0.05, 1000 * (4 / 3) * Math.PI * r ** 3); // visual-scale density 1000 kg/m^3 (declared)
+  const density = Number(entry.density_kg_m3) || 1000; // catalog density when present, else visual-scale 1000 kg/m^3 (declared)
+  const mass = Math.max(0.05, density * (4 / 3) * Math.PI * r ** 3);
   const body = { group, type: 'generic:' + (entry.id || ''), r, centerOff: Math.max(0.05, size.y / 2),
     mass, invMass: 1 / mass, kinematic: false, rest: 0.2, vel: { x: 0, y: 0, z: 0 }, bounces: 0 };
   group.userData.body = body;
@@ -1415,6 +1531,9 @@ async function spawnGeneric(catalogName, entryId, point) {
   else if (catalogName === 'exoplanets') group = buildExoplanet(entry);
   else if (catalogName === 'materials-phases') group = buildCrystal(entry);
   else if (catalogName === 'species-skeleton') group = buildSpeciesGeneric(entry);
+  else if (catalogName === 'materials') group = buildMaterialGeneric(entry);
+  else if (catalogName === 'cells') group = buildCell(entry);
+  else if (catalogName === 'proteins') group = buildProtein(entry);
   else { logEvent(`no generic visual for catalog ${catalogName}`); return null; }
   shadowify(group);
   const gy = terrainHeight(point.x);
