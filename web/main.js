@@ -341,6 +341,74 @@ async function loadBoulderTemplate() {
   return model;
 }
 
+// Generic real-GLB animals/tree (Innerscene CC0): load once, normalize to
+// catalogued height, ground at y=0, clone per spawn. Procedural fallback
+// exists only for oak; animals have no fake fallback (honest failure logged).
+const MODEL_TYPES = {
+  oak: { url: 'assets/models/oak-tree.glb', height: 8.6 },
+  horse: { url: 'assets/models/horse.glb', height: 2.15 },
+  giraffe: { url: 'assets/models/giraffe.glb', height: 5.1 },
+  lion: { url: 'assets/models/lion.glb', height: 1.43 },
+};
+const modelTemplates = {};
+const modelQueues = {};
+async function loadModelTemplate(type) {
+  const def = MODEL_TYPES[type];
+  const gltf = await gltfLoader.loadAsync(def.url);
+  const model = gltf.scene;
+  const box = new THREE.Box3().setFromObject(model);
+  const size = box.getSize(new THREE.Vector3());
+  model.scale.setScalar(def.height / Math.max(size.y, 0.001));
+  const box2 = new THREE.Box3().setFromObject(model);
+  const c = box2.getCenter(new THREE.Vector3());
+  model.position.set(-c.x, -box2.min.y, -c.z);
+  const wrap = new THREE.Group();
+  wrap.add(model);
+  shadowify(wrap);
+  modelTemplates[type] = wrap;
+  return wrap;
+}
+function spawnModelType(type, point) {
+  const info = TYPE_INFO[type];
+  const gy = terrainHeight(point.x);
+  if (modelTemplates[type]) {
+    const group = modelTemplates[type].clone(true);
+    group.position.set(point.x, gy, point.z);
+    group.rotation.y = rand() * Math.PI * 2;
+    registerEntity(group, type, info.catalog, info.id, info.label, info.ring);
+    select(group);
+    logEvent(`added ${info.label} (real model) at (${point.x.toFixed(1)}, ${gy.toFixed(1)}, ${point.z.toFixed(1)})`);
+    return group;
+  }
+  (modelQueues[type] = modelQueues[type] || []).push(point.clone());
+  if (!modelLoading[type]) {
+    modelLoading[type] = true;
+    loadModelTemplate(type)
+      .then(() => {
+        const q = modelQueues[type] || [];
+        modelQueues[type] = [];
+        for (const p of q) spawnModelType(type, p);
+      })
+      .catch((e) => {
+        console.warn(`${type} GLB failed, procedural fallback`, e);
+        logEvent(`${type} model failed to load (${e.message})`);
+        const q = modelQueues[type] || [];
+        modelQueues[type] = [];
+        if (type === 'oak') for (const p of q) spawnProceduralOak(p);
+      });
+  }
+  return null;
+}
+const modelLoading = {};
+function spawnProceduralOak(point) {
+  const info = TYPE_INFO.oak;
+  const group = buildOak();
+  group.position.set(point.x, terrainHeight(point.x), point.z);
+  group.rotation.y = rand() * Math.PI * 2;
+  registerEntity(group, 'oak', info.catalog, info.id, info.label, info.ring);
+  select(group);
+}
+
 // ---------- builders (procedural assets; electron/proton sizes symbolic)
 const MAT = {
   elephant: new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.95 }),
@@ -491,14 +559,19 @@ function buildSweetPotato() {
 // ---------- spawning
 const TYPE_INFO = {
   elephant: { catalog: 'organisms', id: 'african_elephant', label: 'African bush elephant', ring: 2.6 },
+  horse: { catalog: 'organisms', id: 'horse', label: 'Domestic horse', ring: 1.6 },
+  giraffe: { catalog: 'organisms', id: 'giraffe', label: 'Giraffe', ring: 1.8 },
+  lion: { catalog: 'organisms', id: 'lion', label: 'Lion (male)', ring: 1.5 },
   electron: { catalog: 'particles', id: 'electron', label: 'Electron', ring: 0.85 },
   proton: { catalog: 'particles', id: 'proton', label: 'Proton', ring: 0.9 },
   oak: { catalog: 'organisms', id: 'pedunculate_oak', label: 'Pedunculate oak', ring: 1.6 },
   sweet_potato: { catalog: 'foods', id: 'sweet_potato_raw', label: 'Sweet potato (raw)', ring: 0.8 },
   rock: { catalog: 'materials', id: 'granite', label: 'Granite rock', ring: 0.95 },
 };
+const fallingRocks = [];
 function spawn(type, point) {
   const info = TYPE_INFO[type];
+  if (MODEL_TYPES[type]) return spawnModelType(type, point);
   const gy = terrainHeight(point.x);
   let group;
   if (type === 'elephant') {
@@ -553,6 +626,12 @@ function spawn(type, point) {
     group.position.set(point.x, gy, point.z);
     group.rotation.y = rand() * Math.PI * 2;
     registerEntity(group, type, info.catalog, info.id, info.label, info.ring);
+  }
+  if (type === 'rock') {
+    // dropped rocks: real gravity fall + bounce (restitution 0.25 declared for granite on turf/soil)
+    group.position.y += 1.2;
+    group.userData.sim = { vy: 0, bounces: 0, settled: false };
+    fallingRocks.push(group);
   }
   select(group);
   logEvent(`added ${info.label} at (${point.x.toFixed(1)}, ${gy.toFixed(1)}, ${point.z.toFixed(1)})`);
@@ -861,6 +940,26 @@ function updateElectron(group, dt, tNow) {
     group.position.y = sim.base.y + 0.12 * Math.sin(tNow * 1.3);
   }
 }
+function updateFallingRock(group, dt) {
+  const sim = group.userData.sim;
+  if (!sim || sim.settled) return;
+  sim.vy -= G * dt;
+  group.position.y += sim.vy * dt;
+  const ground = terrainHeight(group.position.x);
+  if (group.position.y <= ground) {
+    group.position.y = ground;
+    const impact = Math.abs(sim.vy);
+    if (impact > 1.2) {
+      sim.vy = impact * 0.25;
+      sim.bounces++;
+      if (sim.bounces === 1) logEvent(`rock impact ${impact.toFixed(2)} m/s (restitution 0.25 declared)`);
+    } else {
+      sim.vy = 0; sim.settled = true;
+      const idx = fallingRocks.indexOf(group);
+      if (idx >= 0) fallingRocks.splice(idx, 1);
+    }
+  }
+}
 function updateProton(group, dt, tNow) {
   const sim = group.userData.sim;
   const { quarks } = group.userData.parts;
@@ -879,6 +978,9 @@ spawn('oak', new THREE.Vector3(26, 0, 7));
 spawn('rock', new THREE.Vector3(4, 0, 6));
 spawn('rock', new THREE.Vector3(16, 0, 3));
 spawn('sweet_potato', new THREE.Vector3(-6, 0, 7));
+spawn('horse', new THREE.Vector3(-15, 0, -6));
+spawn('giraffe', new THREE.Vector3(23, 0, 9));
+spawn('lion', new THREE.Vector3(27, 0, -7));
 spawn('proton', new THREE.Vector3(-3, 0, -6));
 spawn('electron', new THREE.Vector3(0, 0, -4));
 loadBoulderTemplate().catch((e) => console.warn('boulder asset fallback', e));
@@ -906,6 +1008,7 @@ function animate() {
   for (const g of elephants) updateElephant(g, dt, t);
   for (const g of electrons) updateElectron(g, dt, t);
   for (const g of protons) updateProton(g, dt, t);
+  for (const g of [...fallingRocks]) updateFallingRock(g, dt);
   if (selected) {
     const p = selected.position;
     const gy = selected.userData.entity.type === 'electron' || selected.userData.entity.type === 'proton'

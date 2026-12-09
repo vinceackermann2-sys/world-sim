@@ -319,6 +319,17 @@ class TestAssets(unittest.TestCase):
         self.assertTrue((root / "textures" / "grass_ground" / "grass_ground_diff_1k.jpg").exists())
         self.assertTrue((root / "textures" / "grass_ground" / "grass_ground_nor_gl_1k.jpg").exists())
 
+    def test_more_real_models_present(self):
+        root = Path(__file__).resolve().parent.parent / "assets" / "models"
+        for fname in ["oak-tree.glb", "horse.glb", "giraffe.glb", "lion.glb"]:
+            p = root / fname
+            self.assertTrue(p.exists(), f"{fname} missing (see ASSETS.md)")
+            self.assertEqual(p.read_bytes()[:4], b"glTF", fname)
+            self.assertGreater(p.stat().st_size, 1_000_000, fname)
+        orgs = load_catalogs()["organisms"]
+        for oid in ["horse", "giraffe", "lion"]:
+            self.assertTrue(orgs.get(oid)["asset_model"].endswith(".glb"), oid)
+
     def test_assets_documented(self):
         p = Path(__file__).resolve().parent.parent / "ASSETS.md"
         text = p.read_text(encoding="utf-8")

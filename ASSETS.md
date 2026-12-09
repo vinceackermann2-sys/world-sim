@@ -7,13 +7,17 @@ in docs/RESEARCH.md; this file covers models/textures only.
 |---|---|---|---|---|
 | African elephant (real model, textured, real-world scale 6.98×3.74×3.56 m) | `assets/models/african-elephant.glb` (8.1 MB) | Innerscene 3D Parts Library, original model: https://www.innerscene.com/tools/library/3d-parts/african-elephant-30c02485 | **CC0 1.0** (public domain) | Continuous skin mesh segmented at runtime into body + 4 articulated legs (see web/main.js). Toenail/eye/tusk/tail sub-meshes preserved. |
 | Boulder (1k GLTF + PBR textures) | `assets/models/boulder_01/` (~5.7 MB) | Poly Haven: https://polyhaven.com/a/boulder_01 | **CC0** | Geometry bin is Poly Haven's shared high-res bin; textures are the 1k set. |
+| Oak street tree, detailed leaves (5.9 MB, nominal 8 m) | `assets/models/oak-tree.glb` | Innerscene: https://www.innerscene.com/tools/library/3d-parts/oak-street-tree-detailed-leaves-a273fef9 | **CC0 1.0** | Procedural landscape oak (9,450 leaf meshes, no alpha cards); normalized to catalogued asset height 8.6 m at load. |
+| Standing horse (4.8 MB, withers 1.58 m) | `assets/models/horse.glb` | Innerscene: https://www.innerscene.com/tools/library/3d-parts/standing-horse-01d8563f | **CC0 1.0** | Continuous sculpted equine, static pose (no rig). |
+| Giraffe (7.8 MB, 5.1 m) | `assets/models/giraffe.glb` | Innerscene: https://www.innerscene.com/tools/library/3d-parts/giraffe-513f3e8b | **CC0 1.0** | Real-world scale overall 4.92×1.25×5.12 m; normalized to 5.1 m at load. |
+| Male lion (7.8 MB, 1.43 m overall) | `assets/models/lion.glb` | Innerscene: https://www.innerscene.com/tools/library/3d-parts/male-lion-ac8abb18 | **CC0 1.0** | Male with mane; real-world scale at load. |
 | Grass ground PBR textures (diffuse + normal, 1k) | `assets/textures/grass_ground/` (~2.2 MB) | Poly Haven: https://polyhaven.com/a/grass_ground | **CC0** | Tiled over the heightfield terrain. |
 
-Procedural (code-generated in `web/main.js`, no external asset): oak trees,
-sweet-potato plant, electron/proton visualisations (symbolic scale), grass
-blades (instanced cones). Poly Haven's CC0 tree GLBs were evaluated and
-rejected for now: the 1k bundle references a ~60 MB geometry bin — an
-optimized tree (<10 MB) is on the roadmap.
+Procedural (code-generated in `web/main.js`, no external asset): sweet-potato
+plant, electron/proton visualisations (symbolic scale), grass blades
+(instanced cones), and the oak/elephant fallbacks used only if a GLB fails
+to load. (Poly Haven's own tree GLBs were rejected: the 1k bundle references
+a ~60 MB geometry bin; the Innerscene oak above is 5.9 MB.)
 
 Asset pipeline rule: every future model needs (1) a license permitting
 redistribution on GitHub Pages (CC0/CC-BY with credit recorded here),

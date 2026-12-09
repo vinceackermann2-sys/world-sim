@@ -28,6 +28,11 @@ docs/RESEARCH.md updated with what was verified and what remains seed.
       ASSETS.md credit/license ledger, window.__worldsim agent hook. Still procedural:
       oak, sweet potato, grass blades — optimized CC0 tree (<10 MB) is next sourcing task
       (Poly Haven tree bundles reference ~60 MB geometry bins)
+- [x] v0.5 asset expansion: real CC0 oak tree (Innerscene 5.9 MB), horse, giraffe, lion
+      GLBs with catalog entries (mass/lifespan/height ranges), lazy-load spawn system
+      with queueing + procedural oak fallback, dropped-rock gravity/bounce physics
+      (restitution 0.25 declared; verified 4.71 m/s first impact from 1.2 m drop).
+      Still procedural: sweet potato, grass blades, electron/proton symbolism.
 - [x] Biology research audit: COL >2.2M species, USDA FDC semantics, Chave allometry law + test
 
 ## Phase 1 — Audit & quantity envelope
