@@ -58,6 +58,8 @@ docs/RESEARCH.md updated with what was verified and what remains seed.
       v1.9 to CID 1..100000 (99,915 compounds, split xz parts + loader merge),
       v2.3 to CID 1..250000 (249,758 compounds, parallel PUG fetch),
       v2.5 to CID 1..500000 (499,413 compounds, 50 parts),
+      v2.9 tranche toward CID 2000000 stopped at PUG 503s (~1832435):
+      1,817,835 compounds delivered (parts salvaged), remainder deferred,
       v2.7 to CID 1..1000000 attempted: 908,932 delivered (PUG 503 throttling
       lost most chunks from ~904200 onward; refetch deferred, gap documented),
       v2.8 refetch complete: +88,903 -> 997,835 compounds (parts 92-100)

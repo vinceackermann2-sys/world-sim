@@ -102,7 +102,7 @@ Unknown catalog ids raise immediately — nothing is silently invented.
 | bodies | Sun, 8 planets, Moon, Pluto, Ceres (JPL/NSSDC values) | audited vs NSSDC/JPL research |
 | exoplanets | **6,476 confirmed planets** (period, semi-major axis, radius, mass, equilibrium temp, eccentricity, distance, discovery) | NASA Exoplanet Archive pscomppars ingestion 2026-12-09 (`tools/ingest_exoplanets.py`); nulls preserved, detection bias documented |
 | molecules | 10 seed species | computed molar masses; PubChem Phase 2 |
-| compounds | **997,835 compounds** (unique InChIKeys, split gz parts) w/ SMILES, computed descriptors (XLogP/TPSA/HBD/HBA…), measured mp/bp for seeds | PubChem PUG-REST snapshot 2026-12-09 (`tools/ingest_compounds.py`); CID 1..1,000,000 (PUG 503 gap refetched complete) |
+| compounds | **1,817,835 compounds** (unique InChIKeys, split gz parts) w/ SMILES, computed descriptors (XLogP/TPSA/HBD/HBA…), measured mp/bp for seeds | PubChem PUG-REST snapshot 2026-12-09 (`tools/ingest_compounds.py` + `tools/fetch_compounds_tranche.py`); CID 1..~1.83M delivered (PUG 503 gap from ~1832435 deferred) |
 | materials | 7 seed materials (typical values + ranges) | handbook seed; measured samples Phase 2+ |
 | materials-phases | **154,387 DFT crystal phases** (formula, lattice, sites, derived density, formation energies per functional; split xz parts) | Materials Project OPTIMADE snapshot 2026-12-09 (`tools/ingest_materials_phases.py`, all 118 elements), CC BY 4.0 tagged — full endpoint coverage (ID-list audit verified) |
 | traits | **15,398 bird/mammal species, 122,643 trait observations** (diet %, foraging strata, activity, body mass w/ certainty codes), 88.8% GBIF-key joined | EltonTraits 1.0 (Wilman et al. 2014) (`tools/ingest_traits_elton.py`) |
