@@ -63,6 +63,7 @@ docs/RESEARCH.md updated with what was verified and what remains seed.
       v3.1 deferred range refetched complete: 1,995,130 compounds (parts 183-200),
       v3.2 tranche toward CID 3000000 stopped at PUG 503s (~2788530):
       2,775,130 compounds delivered (parts 201-278 salvaged), remainder deferred,
+      v3.5 deferred range refetched complete: 2,992,444 compounds (parts 279-300),
       v2.7 to CID 1..1000000 attempted: 908,932 delivered (PUG 503 throttling
       lost most chunks from ~904200 onward; refetch deferred, gap documented),
       v2.8 refetch complete: +88,903 -> 997,835 compounds (parts 92-100)
