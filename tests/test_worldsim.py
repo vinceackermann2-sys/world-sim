@@ -304,5 +304,27 @@ class TestElectronScene(unittest.TestCase):
         self.assertTrue(1e-11 < de_broglie_wavelength_m(1e7) < 1e-9)
 
 
+class TestAssets(unittest.TestCase):
+    def test_real_elephant_glb_present(self):
+        p = Path(__file__).resolve().parent.parent / "assets" / "models" / "african-elephant.glb"
+        self.assertTrue(p.exists(), "CC0 elephant GLB missing (see ASSETS.md)")
+        data = p.read_bytes()
+        self.assertEqual(data[:4], b"glTF")
+        self.assertGreater(len(data), 1_000_000)
+
+    def test_boulder_and_grass_textures_present(self):
+        root = Path(__file__).resolve().parent.parent / "assets"
+        self.assertTrue((root / "models" / "boulder_01" / "boulder_01_1k.gltf").exists())
+        self.assertTrue((root / "models" / "boulder_01" / "textures" / "boulder_01_diff_1k.jpg").exists())
+        self.assertTrue((root / "textures" / "grass_ground" / "grass_ground_diff_1k.jpg").exists())
+        self.assertTrue((root / "textures" / "grass_ground" / "grass_ground_nor_gl_1k.jpg").exists())
+
+    def test_assets_documented(self):
+        p = Path(__file__).resolve().parent.parent / "ASSETS.md"
+        text = p.read_text(encoding="utf-8")
+        self.assertIn("CC0", text)
+        self.assertIn("african-elephant.glb", text)
+
+
 if __name__ == "__main__":
     unittest.main()

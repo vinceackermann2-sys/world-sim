@@ -21,6 +21,13 @@ docs/RESEARCH.md updated with what was verified and what remains seed.
       scene.py, electron/proton (quarks visible), oak/granite/sweet-potato assets,
       drag-or-click placement, click-inspect with live catalog properties + telemetry,
       Higgs-vev points toggle; served via GitHub Pages
+- [x] v0.4 photoreal step: real CC0 assets replace primitives where it matters —
+      Innerscene African elephant GLB (8.1 MB, segmented into articulated legs,
+      planted-foot zero-slip gait, support-loss ballistic fall with pitch, verified
+      impact 6.28 m/s / 257 kN), Poly Haven boulder GLB + grass-ground PBR terrain,
+      ASSETS.md credit/license ledger, window.__worldsim agent hook. Still procedural:
+      oak, sweet potato, grass blades — optimized CC0 tree (<10 MB) is next sourcing task
+      (Poly Haven tree bundles reference ~60 MB geometry bins)
 - [x] Biology research audit: COL >2.2M species, USDA FDC semantics, Chave allometry law + test
 
 ## Phase 1 — Audit & quantity envelope

@@ -46,21 +46,27 @@ L0 fields/constants/forces
 ## Open 3D world (browser)
 
 **https://vinceackermann2-sys.github.io/world-sim/** — a visible 3D world
-(Three.js, served from this repo): grass plateau with a ledge and pit,
-procedural elephant/oak/granite/sweet-potato assets, an electron (glowing
-symbolic scale) and a proton with its uud quarks. **Drag palette items onto
-the ground** (or click one, then click the ground) to add anything; **click
-any asset** to inspect its real catalog properties; the demo elephant walks
-to the ledge, falls under gravity, and lands with live impact telemetry.
-The physics mirrors `worldsim/scene.py` exactly; subatomic sizes and the
-electron's slowed field motion are declared exaggerations in the inspector.
+(Three.js, served from this repo): grass plateau with a ledge and pit using
+CC0 Poly Haven grass-ground PBR textures, a **real CC0 African elephant
+model** (Innerscene GLB, textured, real-world scale — segmented at runtime
+into body + 4 articulated legs), CC0 boulder, procedural oak/sweet-potato,
+an electron (glowing symbolic scale) and a proton with its uud quarks.
+**Drag palette items onto the ground** (or click one, then click the ground)
+to add anything; **click any asset** to inspect its real catalog properties.
+The elephant walks with planted-foot gait physics (zero-slip stance feet,
+lateral-sequence footfalls, body height/pitch derived from supporting legs),
+goes over the ledge into ballistic fall with pitch dynamics, and lands with
+live impact telemetry (verified: 6.28 m/s impact, 257 kN peak = 5.46× weight
+for the 2 m drop). Agents can drive the browser world via `window.__worldsim`
+(spawn/select/stepElephant). Asset credits in ASSETS.md; subatomic sizes and
+the electron's slowed field motion are declared exaggerations in the inspector.
 
 ## Quickstart (Python 3.10+, standard library only)
 
 ```bash
 git clone https://github.com/vinceackermann2-sys/world-sim.git
 cd world-sim
-python -m unittest discover -s tests -v   # 32 tests: CIAAW regimes, atom building, orbits, scenes, fields
+python -m unittest discover -s tests -v   # 35 tests: CIAAW regimes, atom building, orbits, scenes, fields, assets
 python -m worldsim counts                  # catalog sizes + sources
 python -m worldsim describe particles electron   # drag one in, see exactly what it is
 python -m worldsim scene elephant          # elephant on grass: walks, ledge, falls, lands

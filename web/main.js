@@ -11,6 +11,7 @@
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const G = 9.80665;
 const ELECTRON_A_AT_1000VM = 1.7588e14; // m/s^2, e*1000/m_e (worldsim physics)
@@ -29,9 +30,10 @@ const rand = mulberry32(20261209);
 
 // ---------- terrain height: grass plateau y=2 for x<9, smooth ledge to pit y=0 for x>11
 function terrainHeight(x) {
-  if (x < 9) return 2.0;
-  if (x > 11) return 0.0;
-  const t = (x - 9) / 2;
+  // steep ledge face over x in [9.8, 10.2]: a cliff, not a walkable ramp
+  if (x < 9.8) return 2.0;
+  if (x > 10.2) return 0.0;
+  const t = (x - 9.8) / 0.4;
   const s = t * t * (3 - 2 * t);
   return 2.0 * (1 - s);
 }
@@ -107,7 +109,7 @@ terrainGeo.rotateX(-Math.PI / 2);
 {
   const pos = terrainGeo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
-  const grass = new THREE.Color(0x5da24a), grass2 = new THREE.Color(0x6fae52), dirt = new THREE.Color(0x8a6b48);
+  const grass = new THREE.Color(0xdfe8d8), grass2 = new THREE.Color(0xffffff), dirt = new THREE.Color(0xa8845e);
   const c = new THREE.Color();
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i);
@@ -120,7 +122,23 @@ terrainGeo.rotateX(-Math.PI / 2);
   terrainGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   terrainGeo.computeVertexNormals();
 }
-const terrainMesh = new THREE.Mesh(terrainGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
+const terrainMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
+{ // CC0 Poly Haven grass_ground PBR (1k) tiled over the heightfield
+  const tl = new THREE.TextureLoader();
+  tl.load('assets/textures/grass_ground/grass_ground_diff_1k.jpg', (tex) => {
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(36, 22);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    terrainMat.map = tex; terrainMat.needsUpdate = true;
+  });
+  tl.load('assets/textures/grass_ground/grass_ground_nor_gl_1k.jpg', (tex) => {
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(36, 22);
+    terrainMat.normalMap = tex; terrainMat.normalScale.set(0.7, 0.7); terrainMat.needsUpdate = true;
+  });
+}
+const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
 terrainMesh.receiveShadow = true;
 scene.add(terrainMesh);
 
@@ -186,6 +204,141 @@ function registerEntity(group, type, catalog, id, label, ringRadius) {
 }
 function shadowify(group) {
   group.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+}
+
+// ---------- real CC0 assets: elephant GLB (Innerscene) segmented into articulated legs
+const gltfLoader = new GLTFLoader();
+let elephantTemplate = null; // {root, legLength, hipOffsets:[[x,z]FL,FR,HL,HR], height}
+const LEG_NAMES = ['legFL', 'legFR', 'legHL', 'legHR'];
+async function loadElephantTemplate() {
+  const gltf = await gltfLoader.loadAsync('assets/models/african-elephant.glb');
+  const model = gltf.scene;
+  model.updateMatrixWorld(true);
+  let skin = null, maxTris = 0;
+  model.traverse((o) => {
+    if (!o.isMesh) return;
+    const tris = ((o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3);
+    if (tris > maxTris) { maxTris = tris; skin = o; }
+  });
+  const bbox = new THREE.Box3().setFromObject(skin);
+  const size = bbox.getSize(new THREE.Vector3());
+  const center = bbox.getCenter(new THREE.Vector3());
+  const TARGET_H = 3.4; // metres, inside catalogued shoulder-height range top end (model height)
+  const s = TARGET_H / size.y;
+  const M = new THREE.Matrix4().makeTranslation(-center.x, -bbox.min.y, -center.z)
+    .premultiply(new THREE.Matrix4().makeScale(s, s, s));
+  const normGeo = (mesh) => {
+    let g = mesh.geometry.clone();
+    if (g.index) g = g.toNonIndexed();
+    g.applyMatrix4(mesh.matrixWorld);
+    g.applyMatrix4(M);
+    return g;
+  };
+  // foot centres from the model's own toenail nodes (quadrant averages, normalised space)
+  const feet = { FL: [], FR: [], HL: [], HR: [] };
+  model.traverse((o) => {
+    if (o.isMesh && /toenail/i.test(o.name)) {
+      const p = o.getWorldPosition(new THREE.Vector3()).applyMatrix4(M);
+      const key = `${p.x >= 0 ? 'F' : 'H'}${p.z >= 0 ? 'L' : 'R'}`;
+      feet[key].push(p);
+    }
+  });
+  const avg = (arr) => arr.reduce((a, p) => a.add(p), new THREE.Vector3()).divideScalar(arr.length || 1);
+  const footC = { FL: avg(feet.FL), FR: avg(feet.FR), HL: avg(feet.HL), HR: avg(feet.HR) };
+  const hipY = TARGET_H * 0.52, legRadius = 0.32;
+  const hipOf = (k) => new THREE.Vector3(footC[k].x, hipY, footC[k].z);
+  // classify skin triangles into body / legs (centroid test, leg region extended into torso)
+  const sg = normGeo(skin);
+  const pos = sg.attributes.position, nor = sg.attributes.normal, uv = sg.attributes.uv;
+  const buckets = { body: [], FL: [], FR: [], HL: [], HR: [] };
+  const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3(), cen = new THREE.Vector3();
+  const corner = (i, out) => {
+    const o = { p: [pos.getX(i), pos.getY(i), pos.getZ(i)], n: [nor.getX(i), nor.getY(i), nor.getZ(i)], u: uv ? [uv.getX(i), uv.getY(i)] : [0, 0] };
+    out.push(o);
+  };
+  for (let t = 0; t < pos.count; t += 3) {
+    vA.set(pos.getX(t), pos.getY(t), pos.getZ(t));
+    vB.set(pos.getX(t + 1), pos.getY(t + 1), pos.getZ(t + 1));
+    vC.set(pos.getX(t + 2), pos.getY(t + 2), pos.getZ(t + 2));
+    cen.copy(vA).add(vB).add(vC).divideScalar(3);
+    let bucket = 'body';
+    if (cen.y < hipY + 0.18) {
+      let best = 1e9, bk = null;
+      for (const k of ['FL', 'FR', 'HL', 'HR']) {
+        const dx = cen.x - footC[k].x, dz = cen.z - footC[k].z;
+        const d = dx * dx + dz * dz;
+        if (d < best) { best = d; bk = k; }
+      }
+      if (best < legRadius * legRadius) bucket = bk;
+    }
+    corner(t, buckets[bucket]); corner(t + 1, buckets[bucket]); corner(t + 2, buckets[bucket]);
+  }
+  const buildGeo = (verts, offset) => {
+    const g = new THREE.BufferGeometry();
+    const P = [], N = [], U = [];
+    for (const v of verts) {
+      P.push(v.p[0] - offset.x, v.p[1] - offset.y, v.p[2] - offset.z);
+      N.push(...v.n); U.push(...v.u);
+    }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+    return g;
+  };
+  const root = new THREE.Group();
+  const bodyGroup = new THREE.Group(); root.add(bodyGroup);
+  const skinMat = skin.material;
+  const bodyMesh = new THREE.Mesh(buildGeo(buckets.body, new THREE.Vector3()), skinMat);
+  bodyMesh.name = 'elephantBody'; bodyGroup.add(bodyMesh);
+  // non-skin parts (eyes, tusks, tail) into body; toenails onto their legs
+  const legPivots = {};
+  for (const k of ['FL', 'FR', 'HL', 'HR']) {
+    const pivot = new THREE.Group();
+    pivot.name = `leg${k}`;
+    pivot.position.copy(hipOf(k));
+    const legMesh = new THREE.Mesh(buildGeo(buckets[k], hipOf(k)), skinMat);
+    legMesh.name = `legMesh${k}`;
+    pivot.add(legMesh);
+    root.add(pivot);
+    legPivots[k] = pivot;
+  }
+  model.traverse((o) => {
+    if (!o.isMesh || o === skin) return;
+    const isToenail = /toenail/i.test(o.name);
+    const g = normGeo(o);
+    g.computeBoundingBox();
+    const c = g.boundingBox.getCenter(new THREE.Vector3());
+    const m = new THREE.Mesh(g, o.material);
+    if (isToenail) {
+      const k = `${c.x >= 0 ? 'F' : 'H'}${c.z >= 0 ? 'L' : 'R'}`;
+      m.position.copy(hipOf(k)).negate();
+      legPivots[k].add(m);
+    } else {
+      bodyGroup.add(m);
+    }
+  });
+  shadowify(root);
+  elephantTemplate = {
+    root, legLength: hipY, height: TARGET_H,
+    hipOffsets: [['FL'], ['FR'], ['HL'], ['HR']].map(([k]) => [footC[k].x, footC[k].z]),
+  };
+  return elephantTemplate;
+}
+
+// CC0 Poly Haven boulder (template clone on spawn; procedural fallback until ready)
+let boulderTemplate = null;
+async function loadBoulderTemplate() {
+  const gltf = await gltfLoader.loadAsync('assets/models/boulder_01/boulder_01_1k.gltf');
+  const model = gltf.scene;
+  const box = new THREE.Box3().setFromObject(model);
+  const size = box.getSize(new THREE.Vector3());
+  const scale = 1.5 / Math.max(size.x, size.z, 0.001);
+  model.scale.setScalar(scale);
+  const box2 = new THREE.Box3().setFromObject(model);
+  model.position.y -= box2.min.y;
+  shadowify(model);
+  boulderTemplate = model;
+  return model;
 }
 
 // ---------- builders (procedural assets; electron/proton sizes symbolic)
@@ -349,11 +502,34 @@ function spawn(type, point) {
   const gy = terrainHeight(point.x);
   let group;
   if (type === 'elephant') {
-    group = buildElephant();
+    const outer = new THREE.Group();
+    const inner = new THREE.Group();
+    outer.add(inner);
+    let legs, legLength, hipOffsets;
+    if (elephantTemplate) {
+      const clone = elephantTemplate.root.clone(true);
+      inner.add(clone);
+      legs = LEG_NAMES.map((n) => clone.getObjectByName(n));
+      legLength = elephantTemplate.legLength;
+      hipOffsets = elephantTemplate.hipOffsets;
+    } else {
+      const proc = buildElephant();
+      inner.add(proc);
+      outer.userData.procParts = proc.userData.parts;
+      legs = proc.userData.parts.legs;
+      legLength = 1.82;
+      hipOffsets = [[1.02, 0.44], [1.02, -0.44], [-1.08, 0.44], [-1.08, -0.44]];
+    }
+    group = outer;
     group.position.set(point.x, gy, point.z);
     registerEntity(group, type, info.catalog, info.id, info.label, info.ring);
-    const sim = { vx: 1.4, vy: 0, heading: 1, supported: true, phase: rand() * 6, mass: 4800, crouch: 0, lastImpact: null, speed: 0, heightAbove: 0, dist: 0 };
+    const sim = {
+      vx: 1.4, vy: 0, heading: 1, supported: true, cycle: rand(),
+      mass: 4800, crouch: 0, lastImpact: null, speed: 0, heightAbove: 0, dist: 0,
+      legLength, hipOffsets, pitch: 0, pitchVel: 0, bodyY: gy, realModel: !!elephantTemplate,
+    };
     group.userData.sim = sim;
+    group.userData.parts = { inner, legs, head: null, tail: null };
     elephants.push(group);
   } else if (type === 'electron') {
     group = buildElectron();
@@ -367,6 +543,11 @@ function spawn(type, point) {
     registerEntity(group, type, info.catalog, info.id, info.label, info.ring);
     group.userData.sim = { base: group.position.clone() };
     protons.push(group);
+  } else if (type === 'rock' && boulderTemplate) {
+    group = boulderTemplate.clone(true);
+    group.position.set(point.x, gy, point.z);
+    group.rotation.y = rand() * Math.PI * 2;
+    registerEntity(group, type, info.catalog, info.id, info.label, info.ring);
   } else {
     group = type === 'oak' ? buildOak() : type === 'rock' ? buildRock() : buildSweetPotato();
     group.position.set(point.x, gy, point.z);
@@ -540,12 +721,23 @@ document.getElementById('resetCam').addEventListener('click', () => {
 });
 
 // ---------- physics agents (mirror worldsim/scene.py)
-const LEG_OFFSETS = [0, Math.PI, Math.PI, 0];
+// Planted-foot gait: stance feet are stationary on the terrain (zero-slip by
+// construction: theta = asin(sin(A)*(1-2s)) gives linear foot travel relative
+// to the body at body speed), swing legs compress (knee-lift illusion), body
+// height/pitch are derived from the supporting legs, and losing all support
+// (ledge) transitions to ballistic flight with pitch dynamics. This replaces
+// the v0.3 sliding leg-swing animation. Lateral-sequence footfalls (elephant
+// walk): HL -> FL -> HR -> FR, duty factor 0.72.
+const GAIT = { A: 0.30, duty: 0.72, offsets: [0.25, 0.75, 0.0, 0.5] }; // FL FR HL HR
+const fract = (x) => x - Math.floor(x);
 function updateElephant(group, dt, tNow) {
   const sim = group.userData.sim;
   const parts = group.userData.parts;
-  const pos = group.position;
-  const groundAt = (x) => terrainHeight(x);
+  const pos = group.position; // outer group origin: ground level under body centre
+  const L = sim.legLength, A = GAIT.A, duty = GAIT.duty;
+  const legs = parts.legs;
+  const thetas = [0, 0, 0, 0], scales = [1, 1, 1, 1];
+
   if (sim.supported) {
     const targetVx = sim.heading * 1.4;
     const maxDv = 0.5 * G * dt; // friction limit mu=0.5 (grassland_turf)
@@ -553,45 +745,99 @@ function updateElephant(group, dt, tNow) {
     const dx = sim.vx * dt;
     pos.x += dx;
     sim.dist += Math.abs(dx);
-    sim.phase += (Math.abs(dx) / 1.9) * Math.PI * 2;
     if (pos.x > 52 && sim.heading > 0) { sim.heading = -1; group.rotation.y = Math.PI; }
     if (pos.x < -52 && sim.heading < 0) { sim.heading = 1; group.rotation.y = 0; }
-    const ng = groundAt(pos.x);
-    if (ng < pos.y - 0.35) {
-      sim.supported = false; sim.vy = 0;
-      logEvent(`elephant left ground at ledge x=${pos.x.toFixed(1)} (drop ${(pos.y - ng).toFixed(1)} m) — falling`);
+    const stride = 2 * L * Math.sin(A);
+    sim.cycle = fract(sim.cycle + (Math.abs(sim.vx) * duty / stride) * dt);
+
+    // per-leg gait angles
+    for (let i = 0; i < 4; i++) {
+      const u = fract(sim.cycle + GAIT.offsets[i]);
+      if (u < duty) {
+        const s = u / duty;
+        thetas[i] = Math.asin(Math.sin(A) * (1 - 2 * s)); // linear, zero-slip stance
+        scales[i] = 1;
+      } else {
+        const s = (u - duty) / (1 - duty);
+        const smooth = s * s * (3 - 2 * s);
+        thetas[i] = Math.asin(Math.sin(A) * (-1 + 2 * smooth));
+        scales[i] = 1 - 0.18 * Math.sin(Math.PI * s); // knee lift
+      }
+    }
+    // support analysis: which stance legs still reach terrain (within 0.35 m extension)?
+    const hipY = pos.y + L;
+    const supported = [];
+    for (let i = 0; i < 4; i++) {
+      const u = fract(sim.cycle + GAIT.offsets[i]);
+      if (u >= duty) continue; // swing legs carry no load
+      const [hx] = sim.hipOffsets[i];
+      const footX = pos.x + sim.heading * (hx + L * Math.sin(thetas[i]));
+      const needHipY = terrainHeight(footX) + L * Math.cos(thetas[i]);
+      // supported if terrain is no more than 0.35 m below the nominal foot reach
+      if (needHipY >= hipY - 0.35) supported.push({ i, needHipY, front: hx > 0 });
+    }
+    if (supported.length === 0) {
+      sim.supported = false;
+      sim.vy = 0;
+      sim.pitchVel = -0.45; // nose drops as front support is lost
+      logEvent(`elephant left ground at ledge x=${pos.x.toFixed(1)} — falling`);
       if (selected === group) renderInspector();
     } else {
+      const targetHipY = supported.reduce((a, s2) => a + s2.needHipY, 0) / supported.length;
+      const targetY = targetHipY - L - sim.crouch * 0.4;
+      pos.y += (targetY - pos.y) * (1 - Math.exp(-dt * 10));
+      const front = supported.filter((s2) => s2.front), back = supported.filter((s2) => !s2.front);
+      let pitchT = sim.pitch;
+      if (front.length && back.length) {
+        const fY = front.reduce((a, s2) => a + s2.needHipY, 0) / front.length;
+        const bY = back.reduce((a, s2) => a + s2.needHipY, 0) / back.length;
+        const wb = Math.abs(sim.hipOffsets[0][0] - sim.hipOffsets[2][0]) || 2;
+        pitchT = Math.atan2(fY - bY, wb) * sim.heading;
+      } else if (!front.length) pitchT = -0.30 * sim.heading;
+      else if (!back.length) pitchT = 0.15 * sim.heading;
+      sim.pitch += (pitchT - sim.pitch) * (1 - Math.exp(-dt * 6));
       sim.crouch *= Math.exp(-dt / 0.5);
-      pos.y = ng - sim.crouch;
     }
     sim.speed = Math.abs(sim.vx);
-  } else {
+  }
+
+  if (!sim.supported) {
     sim.vy -= G * dt;
     pos.x += sim.vx * dt;
     pos.y += sim.vy * dt;
-    const ng = groundAt(pos.x);
+    sim.pitch += sim.pitchVel * dt;
+    sim.pitchVel *= Math.exp(-dt * 0.4);
     sim.speed = Math.hypot(sim.vx, sim.vy);
+    const tuck = [0.18, 0.18, -0.12, -0.12];
+    for (let i = 0; i < 4; i++) { thetas[i] += (tuck[i] - thetas[i]) * Math.min(1, dt * 6); scales[i] = 0.88; }
+    const ng = terrainHeight(pos.x);
     if (pos.y <= ng) {
       const v = Math.abs(sim.vy);
       const weight = sim.mass * G;
       const peak = weight + (sim.mass * v * v) / (2 * 0.45); // leg flex 0.35 m + soil 0.10 m (declared)
       sim.lastImpact = { speed: v, force: peak, multiple: peak / weight };
       sim.crouch = Math.min(0.4, (peak / 0.385) / 800000);
-      pos.y = ng - sim.crouch;
+      pos.y = ng;
       sim.vy = 0; sim.vx *= 0.4; sim.supported = true;
+      sim.pitchVel = (sim.pitchVel || 0) * 0.2 - 0.3 * sim.heading;
       logEvent(`elephant IMPACT ${v.toFixed(2)} m/s — peak force ${Math.round(peak).toLocaleString()} N (${(peak / weight).toFixed(2)}× weight)`);
       if (selected === group) renderInspector();
     }
   }
-  sim.heightAbove = Math.max(0, pos.y - groundAt(pos.x));
-  const swing = sim.supported ? Math.min(1, sim.speed / 1.4) : 0;
-  parts.legs.forEach((leg, i) => { leg.rotation.z = Math.sin(sim.phase + LEG_OFFSETS[i]) * 0.45 * swing; });
-  parts.inner.position.y = sim.supported ? Math.abs(Math.sin(sim.phase)) * 0.05 : 0;
-  parts.inner.rotation.z = sim.supported ? 0 : -0.06;
-  parts.tail.rotation.z = Math.sin(tNow * 2.1) * 0.35;
-  parts.head.rotation.z = Math.sin(tNow * 0.9) * 0.05;
+
+  sim.heightAbove = Math.max(0, pos.y - terrainHeight(pos.x));
+  for (let i = 0; i < 4; i++) {
+    if (!legs[i]) continue;
+    legs[i].rotation.z = thetas[i];
+    legs[i].scale.y = scales[i] * (1 - (sim.supported ? sim.crouch / (2 * L) : 0));
+  }
+  parts.inner.rotation.z = sim.pitch;
+  parts.inner.position.y = sim.supported ? Math.abs(Math.sin(sim.cycle * Math.PI * 2)) * 0.03 : 0;
+  const proc = group.userData.procParts;
+  if (proc?.tail) proc.tail.rotation.z = Math.sin(tNow * 2.1) * 0.35;
+  if (proc?.head) proc.head.rotation.z = Math.sin(tNow * 0.9) * 0.05;
 }
+
 function updateElectron(group, dt, tNow) {
   const sim = group.userData.sim;
   const parts = group.userData.parts;
@@ -635,9 +881,20 @@ spawn('rock', new THREE.Vector3(16, 0, 3));
 spawn('sweet_potato', new THREE.Vector3(-6, 0, 7));
 spawn('proton', new THREE.Vector3(-3, 0, -6));
 spawn('electron', new THREE.Vector3(0, 0, -4));
-const demoElephant = spawn('elephant', new THREE.Vector3(-10, 0, 1));
-select(demoElephant);
-logEvent('demo elephant walking toward the ledge (x=10)… click it to inspect');
+loadBoulderTemplate().catch((e) => console.warn('boulder asset fallback', e));
+logEvent('loading real elephant model (CC0 GLB)…');
+loadElephantTemplate()
+  .then(() => {
+    const demoElephant = spawn('elephant', new THREE.Vector3(-3, 0, 1));
+    select(demoElephant);
+    logEvent('REAL elephant model walking toward the ledge (x=10)… click it to inspect');
+  })
+  .catch((e) => {
+    console.warn('elephant GLB fallback to procedural', e);
+    const demoElephant = spawn('elephant', new THREE.Vector3(-3, 0, 1));
+    select(demoElephant);
+    logEvent('elephant model failed to load — procedural fallback walking to the ledge');
+  });
 
 // ---------- main loop
 const clock = new THREE.Clock();
@@ -665,6 +922,13 @@ function animate() {
   controls.update();
   renderer.render(scene, camera);
 }
+// Agent/test hook: drive the world programmatically (spawn, inspect, step physics).
+window.__worldsim = {
+  THREE, scene, camera, entitiesRoot, elephants, electrons, protons,
+  spawn, select, terrainHeight,
+  stepElephant: (group, dt) => updateElephant(group, dt, performance.now() / 1000),
+  catalogs: CATALOGS,
+};
 animate();
 
 window.addEventListener('resize', () => {

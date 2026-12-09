@@ -99,7 +99,8 @@ law covers (gait, soil). Parameters live in the catalogs, not in code.
 | Elephant weight | m·g, m = instance choice inside catalogued range (4800 kg of 2700–6000) | law + declared instance |
 | Hoof pressure | W / (4·π·(d/2)²), d = 0.35 m catalogued foot diameter → ~122 kPa standing | derived |
 | Turf sink (static) | pressure / compression stiffness (grassland_turf catalog parameter) → ~0.15 m | effective soil model |
-| Walking | kinematic gait at catalogued 1.4 m/s, acceleration ≤ μ·g (μ = 0.5 turf) | declared approximation (no leg torque/inverse dynamics) |
+| Walking (Python scene) | kinematic gait at catalogued 1.4 m/s, acceleration ≤ μ·g (μ = 0.5 turf) | declared approximation (no leg torque/inverse dynamics) |
+| Walking (browser 3D) | planted-foot gait: stance feet stationary on terrain (θ = asin(sinA·(1−2s)) ⇒ zero foot-slip), lateral-sequence footfalls HL→FL→HR→FR, duty 0.72, swing-leg compression 18%, body height/pitch derived from supporting legs, support lost when terrain drops >0.35 m below nominal foot reach on ALL stance legs → ballistic flight with pitch velocity | rigid-leg gait model (no knee joints, no muscle torque, no soft tissue); swing shortening is a declared knee-lift approximation |
 | Fall | ballistic under g = 9.80665 m/s² from the moment terrain drops >0.35 m below feet (leg extension) | law |
 | Landing peak force | W + KE/d_stop, d_stop = leg flex 0.35 m + soil 0.10 m (declared) → 5.46× weight for a 2 m ledge fall | energy-conservation derivation with declared stopping distance |
 | Electron in E-field | a = qE/m with catalogued q = −e, CODATA m_e → −1.76e14 m/s² at 1000 V/m | law (classical expectation-value trajectory; QM wavefunction underneath) |
