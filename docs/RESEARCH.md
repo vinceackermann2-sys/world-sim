@@ -3,10 +3,9 @@
 Method: assume every secondary claim is false until checked against a
 primary/authoritative source. Values below were verified against the named
 source at the stated version; everything else in `data/` is marked as a
-seed/rounded pending its audit row here. Research streams completed and
-incorporated (2026-12-09): atoms/molecules/materials, planets/stars/cosmos,
-physics laws/architecture, cells/organisms/foods. Particles & fields stream
-still pending — `particles.json` remains a labelled seed until that audit lands.
+seed/rounded pending its audit row here. All five research streams completed
+and incorporated (2026-12-09): atoms/molecules/materials, planets/stars/cosmos,
+physics laws/architecture, cells/organisms/foods, particles & fields.
 
 ## Primary sources (canonical, pinned versions)
 
@@ -121,8 +120,16 @@ Phase 2+ stores `potential_id + parameters + validity_domain`.
 
 ## Seeds not yet audited (explicit)
 
-- `particles.json` masses rounded from PDG 2024: **audit pending** the particles
-  research stream (top/Higgs/W masses, neutrino limits, lifetimes).
+- `particles.json` **audited vs PDG 2024** summary tables: W 80.3692 GeV (τ≈3.2e-25 s;
+  CDF-II tension noted), top 172.57 GeV direct avg, Higgs 125.20±0.11 GeV,
+  Z 91.1880 GeV (Breit-Wigner parameter), neutron τ=878.4 s bottle avg (beam anomaly
+  unresolved), quark masses MS-bar at stated scales (u 2.16, d 4.70, s 93.5 MeV @2 GeV;
+  c 1.273 GeV, b 4.183 GeV pole-ish), π⁰ added (134.9768 MeV, τ=8.43e-17 s). Neutrino
+  masses remain bounds only (Δm² known; Σm<0.12 eV cosmology-dependent; KATRIN mβ<0.45 eV;
+  Dirac vs Majorana open). New `data/fields.json`: fields as primitives (Z/photon as
+  W³/B mixtures, Higgs vev 246.22 GeV, confined gluon/quark fields, metric gravity,
+  ρ_Λ as measured input). Remaining scheme-level precision (per-value uncertainties,
+  covariance groups) lands with the quantity-envelope migration (Phase 1).
 - `materials.json`: handbook-typical values; full conditions/range audit in Phase 2.
 - `elements.json` source dataset is a community compilation (Wikipedia/RSC);
   canonical replacement is CIAAW/IUPAC ingestion (Phase 2) — spot values

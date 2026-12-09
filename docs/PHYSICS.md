@@ -71,6 +71,23 @@ Aerobic respiration is its reverse; ATP hydrolysis ΔG°′ ≈ −30.5 kJ/mol
 under standard biochemical conditions (in-cell values differ).
 Kleiber's law (B ∝ M^3/4) is empirical with wide scatter — a prior, not law.
 
+## Fields vs particles (PDG 2024 audit)
+
+Fields are the primitives; particles are their quanta (`data/fields.json`).
+Key corrections to naive models: the **Z field and photon field are
+mass-eigenstate mixtures** of the fundamental W³/B fields (legitimate below
+the electroweak scale, not independent fundamentals); the Higgs *field*
+(vev 246.22 GeV, space-filling) is distinct from Higgs *particles* and
+generates W/Z/fermion masses; quarks and gluons are **confined** (never free
+states — the top quark is the one exception, decaying before hadronising);
+the proton's 938 MeV is mostly QCD field/condensate energy, not the ~9 MeV
+sum of current-quark masses; couplings run with scale (α_s(M_Z)=0.118,
+α(0)=1/137.036) so bare "force strength" rankings are meaningless; neutrino
+flavour states are mixtures of mass eigenstates (only Δm² known; Dirac vs
+Majorana open); masses like photon/gluon/graviton zero are **limits**, not
+measurements. Vacuum energy density ρ_Λ ≈ 5.83e-30 g/cm³ is a measured
+input — never derived by summing zero-point energies (the 10¹²⁰ trap).
+
 ## Scene dynamics (v0.2, declared approximations)
 
 Implemented in `worldsim/scene.py`. These are *scene* models: real laws

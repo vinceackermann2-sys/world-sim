@@ -12,13 +12,20 @@ docs/RESEARCH.md updated with what was verified and what remains seed.
 - [x] Seed catalogs: particles (24 types incl. composites + labelled hypotheticals),
       elements (all 118, CIAAW saw_kind regimes), solar-system bodies
       (Sun, 8 planets, Moon, 2 dwarfs), molecules/materials/cells/organisms/foods seeds
-- [x] 29 tests (CIAAW regime counts, charge/mass bookkeeping, orbital mechanics,
-      energy drift, diffusion conservation, elephant fall/impact, electron E-field)
+- [x] 32 tests (CIAAW regime counts, charge/mass bookkeeping, orbital mechanics,
+      energy drift, diffusion conservation, elephant fall/impact, electron E-field,
+      PDG-2024 particle values, fields catalog)
       + cross-scale demo + literal scenes (electron inspect/field, elephant walk/ledge/fall)
+- [x] Open 3D world in the browser (index.html + web/main.js, Three.js via CDN):
+      grass plateau/ledge/pit, procedural elephant with gait + fall physics mirroring
+      scene.py, electron/proton (quarks visible), oak/granite/sweet-potato assets,
+      drag-or-click placement, click-inspect with live catalog properties + telemetry,
+      Higgs-vev points toggle; served via GitHub Pages
 - [x] Biology research audit: COL >2.2M species, USDA FDC semantics, Chave allometry law + test
 
 ## Phase 1 — Audit & quantity envelope
-- Particles audited line-by-line vs PDG 2024 listings (masses, lifetimes, limits)
+- [x] Particles audited vs PDG 2024 summary tables (masses, lifetimes, limits);
+      fields catalog added (fields as primitives, Z/W³/B mixing, Higgs vev)
 - Quantity envelope schema (value+unit+uncertainty+kind+method+conditions+source)
   adopted dataset-by-dataset; JSON Schema validation in CI
 - Elements regenerated from CIAAW/IUPAC canonical tables (replacing seed compilation);

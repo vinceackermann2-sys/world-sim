@@ -89,6 +89,43 @@ class TestParticles(unittest.TestCase):
     def test_graviton_labelled_hypothetical(self):
         self.assertIn("HYPOTHETICAL", self.cats["particles"].get("graviton")["status"])
 
+    def test_pdg2024_audited_values(self):
+        # Particle Data Group 2024 summary tables (audited 2026-12-09)
+        p = self.cats["particles"]
+        self.assertAlmostEqual(p.value("w_boson_plus", "mass_mev_c2"), 80369.2, delta=0.1)   # was stale 80377
+        self.assertAlmostEqual(p.value("top_quark", "mass_mev_c2"), 172570, delta=5)          # direct kinematic avg
+        self.assertAlmostEqual(p.value("higgs_boson", "mass_mev_c2"), 125200, delta=1)        # 125.20 +/- 0.11 GeV
+        self.assertAlmostEqual(p.value("neutron", "lifetime_s"), 878.4, delta=0.6)            # bottle average
+        self.assertAlmostEqual(p.value("down_quark", "mass_mev_c2"), 4.70, delta=0.02)        # MS-bar 2 GeV
+        self.assertAlmostEqual(p.value("pion_zero", "mass_mev_c2"), 134.9768, delta=0.001)
+        self.assertLess(p.value("pion_zero", "lifetime_s"), 1e-15)  # EM decay: 8 orders shorter than pi+
+
+
+class TestFields(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.cats = load_catalogs()
+
+    def test_fields_catalog(self):
+        f = self.cats["fields"]
+        self.assertGreaterEqual(len(f), 9)
+        z = f.get("z_field")
+        self.assertEqual(z["quanta_id"], "z_boson")
+        self.assertIn("W^3", z["fundamental_basis"])  # Z is a mixture, not fundamental
+        h = f.get("higgs_field")
+        self.assertAlmostEqual(h["vev_gev"], 246.22, delta=0.5)
+        self.assertTrue(f.get("gluon_fields")["confined"])
+        self.assertIn("HYPOTHETICAL", f.get("gravitational_field")["quanta"][0].upper())
+        # every field entry maps to a real particle catalog entry (except vacuum energy)
+        for e in f.entries:
+            qid = e.get("quanta_id")
+            if qid:
+                self.cats["particles"].get(qid)
+
+    def test_granite_material(self):
+        g = self.cats["materials"].get("granite")
+        self.assertTrue(2600 <= g["density_kg_m3"] <= 2850)
+
 
 class TestAtomBuilding(unittest.TestCase):
     @classmethod
@@ -176,7 +213,7 @@ class TestCatalogsAndWorldAdd(unittest.TestCase):
         cls.cats = load_catalogs()
 
     def test_all_catalogs_nonempty(self):
-        for name in ["particles", "elements", "bodies", "molecules", "materials",
+        for name in ["fields", "particles", "elements", "bodies", "molecules", "materials",
                      "cells", "organisms", "foods"]:
             self.assertGreater(len(self.cats[name]), 0, name)
 

@@ -43,12 +43,24 @@ L0 fields/constants/forces
                       └ L8 stars, galaxies, universe (statistical, Phase 4)
 ```
 
+## Open 3D world (browser)
+
+**https://vinceackermann2-sys.github.io/world-sim/** — a visible 3D world
+(Three.js, served from this repo): grass plateau with a ledge and pit,
+procedural elephant/oak/granite/sweet-potato assets, an electron (glowing
+symbolic scale) and a proton with its uud quarks. **Drag palette items onto
+the ground** (or click one, then click the ground) to add anything; **click
+any asset** to inspect its real catalog properties; the demo elephant walks
+to the ledge, falls under gravity, and lands with live impact telemetry.
+The physics mirrors `worldsim/scene.py` exactly; subatomic sizes and the
+electron's slowed field motion are declared exaggerations in the inspector.
+
 ## Quickstart (Python 3.10+, standard library only)
 
 ```bash
 git clone https://github.com/vinceackermann2-sys/world-sim.git
 cd world-sim
-python -m unittest discover -s tests -v   # 29 tests: CIAAW regimes, atom building, orbits, scenes
+python -m unittest discover -s tests -v   # 32 tests: CIAAW regimes, atom building, orbits, scenes, fields
 python -m worldsim counts                  # catalog sizes + sources
 python -m worldsim describe particles electron   # drag one in, see exactly what it is
 python -m worldsim scene elephant          # elephant on grass: walks, ledge, falls, lands
@@ -77,7 +89,8 @@ Unknown catalog ids raise immediately — nothing is silently invented.
 
 | Catalog | Coverage | Source status |
 |---|---|---|
-| particles | 24 types: 6 quarks, 6 leptons, gauge bosons, Higgs, (+ labelled hypothetical graviton), composites | PDG 2024 seed — line audit pending |
+| fields | 10 field entries: EM, Z, W, gluon (×8 components), Higgs (vev 246.22 GeV), fermion fields, metric gravity, vacuum energy | PDG 2024 audited |
+| particles | 25 types: 6 quarks, 6 leptons, gauge bosons, Higgs, (+ labelled hypothetical graviton), composites incl. π⁰ | **PDG 2024 audited** (W 80.369 GeV, top 172.57 GeV, Higgs 125.20 GeV, neutron τ 878.4 s) |
 | elements | **118/118**, with CIAAW 2024 `saw_kind` (70 single / 14 interval / 34 none) | seed compilation; canonical CIAAW ingestion Phase 1 |
 | bodies | Sun, 8 planets, Moon, Pluto, Ceres (JPL/NSSDC values) | audited vs NSSDC/JPL research |
 | molecules | 10 seed species | computed molar masses; PubChem Phase 2 |

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>world-sim — open 3D world with real properties</title>
+<style>
+  html, body { margin:0; height:100%; overflow:hidden; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:#9fc6e8; }
+  #app { position:fixed; inset:0; }
+  canvas { display:block; }
+  .panel { position:fixed; background:rgba(12,18,26,.86); color:#e8f0f7; border:1px solid rgba(255,255,255,.14);
+           border-radius:10px; backdrop-filter: blur(6px); box-shadow:0 6px 24px rgba(0,0,0,.35); }
+  #topbar { top:10px; left:50%; transform:translateX(-50%); padding:8px 14px; display:flex; gap:10px; align-items:center; z-index:5; }
+  #topbar b { font-size:15px; letter-spacing:.2px; }
+  #topbar .sub { font-size:11px; color:#a9c2d8; }
+  button { background:#1d5fa8; color:#fff; border:0; border-radius:7px; padding:6px 10px; cursor:pointer; font-size:12px; }
+  button:hover { background:#2a74c9; }
+  button.secondary { background:#33465c; }
+  #palette { left:10px; top:64px; width:196px; padding:10px; z-index:5; }
+  #palette h3 { margin:2px 0 8px; font-size:12px; text-transform:uppercase; letter-spacing:.8px; color:#9fc0dd; }
+  .pal-item { border:1px solid rgba(255,255,255,.12); border-radius:8px; padding:7px 9px; margin-bottom:7px; cursor:pointer; background:rgba(255,255,255,.04); }
+  .pal-item:hover { background:rgba(255,255,255,.12); }
+  .pal-item.active { outline:2px solid #f5b942; }
+  .pal-item .nm { font-weight:650; font-size:13px; }
+  .pal-item .ds { font-size:11px; color:#a9c2d8; line-height:1.35; }
+  #inspector { right:10px; top:64px; width:300px; max-height:calc(100vh - 140px); overflow:auto; padding:12px 14px; z-index:5; }
+  #inspector h3 { margin:0 0 2px; font-size:16px; }
+  #inspector .kind { font-size:11px; color:#8fb8dd; margin-bottom:8px; }
+  #inspector dl { margin:0; font-size:12.5px; }
+  #inspector dt { color:#8fb8dd; float:left; clear:left; margin-right:6px; }
+  #inspector dd { margin:0 0 3px; }
+  #telemetry { margin-top:10px; border-top:1px solid rgba(255,255,255,.15); padding-top:8px; font-size:12.5px; font-family:ui-monospace, Consolas, monospace; white-space:pre-line; }
+  #inspector details { margin-top:8px; font-size:11px; color:#a9c2d8; }
+  #inspector pre { white-space:pre-wrap; font-size:10.5px; }
+  #hint { left:10px; bottom:10px; padding:8px 12px; font-size:12px; z-index:5; max-width:430px; }
+  #hint b { color:#f5b942; }
+  #eventlog { right:10px; bottom:10px; width:300px; max-height:150px; overflow:auto; padding:8px 12px; font-size:12px; font-family:ui-monospace, Consolas, monospace; z-index:5; }
+  label.chk { font-size:12px; display:flex; gap:5px; align-items:center; cursor:pointer; }
+  a { color:#9fd0ff; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="app"></div>
+
+<div id="topbar" class="panel">
+  <div><b>world-sim</b> <span class="sub">open 3D world · real catalog properties behind every asset</span></div>
+  <button id="demoBtn">▶ Elephant walk &amp; fall demo</button>
+  <label class="chk"><input type="checkbox" id="fieldToggle"> E-field 1000 V/m (electron)</label>
+  <label class="chk"><input type="checkbox" id="higgsToggle"> Higgs field vev</label>
+  <button id="resetCam" class="secondary">Reset camera</button>
+</div>
+
+<div id="palette" class="panel">
+  <h3>Drag into world / click then click ground</h3>
+  <div class="pal-item" draggable="true" data-type="elephant"><div class="nm">🐘 Elephant</div><div class="ds">African bush elephant · walks &amp; falls with real physics</div></div>
+  <div class="pal-item" draggable="true" data-type="electron"><div class="nm">⚡ Electron</div><div class="ds">−1e · 0.511 MeV/c² · try the E-field toggle</div></div>
+  <div class="pal-item" draggable="true" data-type="proton"><div class="nm">🔴 Proton (uud)</div><div class="ds">quarks visible inside · +1e</div></div>
+  <div class="pal-item" draggable="true" data-type="oak"><div class="nm">🌳 Oak tree</div><div class="ds">Quercus robur</div></div>
+  <div class="pal-item" draggable="true" data-type="sweet_potato"><div class="nm">🍠 Sweet potato plant</div><div class="ds">base food Ipomoea batatas (raw)</div></div>
+  <div class="pal-item" draggable="true" data-type="rock"><div class="nm">🪨 Granite rock</div><div class="ds">density ~2700 kg/m³</div></div>
+</div>
+
+<div id="inspector" class="panel">
+  <h3>Nothing selected</h3><div class="kind">click any asset in the world</div>
+  <div style="font-size:12.5px;color:#c6d8e8">Every asset is backed by its catalog entry in <span style="font-family:monospace">data/*.json</span> (PDG / IUPAC / NASA / USDA values with sources). The elephant walks off the grass ledge at the plateau edge — watch its live telemetry.</div>
+</div>
+
+<div id="hint" class="panel">🖱 <b>Drag</b> to orbit · <b>wheel</b> zoom · <b>right-drag</b> pan · <b>click asset</b> inspect · <b>drag palette item</b> onto ground to add it</div>
+<div id="eventlog" class="panel">events…</div>
+
+<script type="module" src="web/main.js"></script>
+</body>
+</html>
