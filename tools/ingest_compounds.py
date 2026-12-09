@@ -4,7 +4,7 @@ RefChem (920,928 curated records) has no bulk FTP directory and no working
 PUG-REST source endpoint as of 2026-12-09 (tested: /substance/source* and
 /sourceall return 400 for "RefChem"; no /pubchem/RefChem/ FTP folder).
 This tool therefore takes a deterministic snapshot via PUG-REST:
-  * every CID in 1..250000 (early-deposited, mostly fundamental compounds --
+  * every CID in 1..500000 (early-deposited, mostly fundamental compounds --
     biased sample, documented as such), plus
   * a curated list of common compounds (validated by molecular formula;
     mismatches are skipped with a warning, never mislabeled).
@@ -73,7 +73,7 @@ def fetch_chunk(cids):
 
 def main():
     curated = {cid: formula for cid, formula in CURATED}
-    all_cids = sorted(set(range(1, 250001)) | set(curated))
+    all_cids = sorted(set(range(1, 500001)) | set(curated))
     seed_molecules = {e["id"]: e for e in json.loads((ROOT / "data" / "molecules.json").read_text())["entries"]}
     props = {}
     chunks = [all_cids[i:i + 200] for i in range(0, len(all_cids), 200)]
@@ -141,7 +141,7 @@ def main():
         "source": "PubChem PUG-REST property endpoint (canonicalization computed descriptors), retrieved 2026-12-09. See tools/ingest_compounds.py for sampling + validation.",
         "retrieved": "2026-12-09",
         "count": len(entries),
-        "sampling": "CIDs 1..250000 (provider-ordered early depositions, biased toward fundamental compounds) plus curated common-compound CIDs validated by molecular formula; RefChem collection (920,928 records) has no FTP/PUG bulk source endpoint as of 2026-12-09 (tested, documented in tool)",
+        "sampling": "CIDs 1..500000 (provider-ordered early depositions, biased toward fundamental compounds) plus curated common-compound CIDs validated by molecular formula; RefChem collection (920,928 records) has no FTP/PUG bulk source endpoint as of 2026-12-09 (tested, documented in tool)",
         "storage": f"split into {PART_SIZE}-entry xz-compressed JSON parts under data/compounds/ (single-file JSON exceeded comfortable repo serving size)",
         "units": {"molecular_weight_g_mol": "g/mol", "exact_mass_da": "Da", "tpsa_A2": "Angstrom^2"},
         "notes": "Identity = CID + InChIKey (isomers/isotopologues share formulas, never InChIKeys; duplicate-InChIKey CIDs deduplicated keeping lowest CID). computed_properties are PubChem canonicalization outputs (kind=computed; XLogP is XLogP3). experimental_properties are MEASURED values joined only for seed molecules with conditions. PubChem reuse: mostly public-domain/US-gov data, some contributor datasets carry restrictions -- computed descriptors here derive from structure canonicalization. Skipped curated mismatches: %d (see tool stdout)." % len(skipped),

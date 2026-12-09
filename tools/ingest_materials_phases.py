@@ -184,6 +184,20 @@ def main():
             "functionals_available": sorted(stab.keys()),
             "license": "CC-BY-4.0", "source": "Materials Project via OPTIMADE",
         })
+    # targeted supplement: structures beyond every element cap, found by a
+    # full ID-list audit against the endpoint (nsites<=1024 ids diffed vs snapshot)
+    for mid in ["mp-1001790", "mp-1180619", "mp-1235185"]:
+        if mid in seen:
+            continue
+        q = urllib.parse.urlencode({"response_fields": FIELDS})
+        req = urllib.request.Request(f"{BASE}/{mid}?{q}", headers={"User-Agent": "world-sim/0.9 github"})
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                item = json.loads(r.read())["data"]
+            seen[item["id"]] = True
+            extra.append(item)
+        except Exception as e:
+            print(f"WARN targeted {mid}: {e}", flush=True)
     print(f"elemental supplement: +{len(extra)} -> {len(entries)}")
     entries.sort(key=lambda e: e["id"])
     global_meta = {

@@ -448,7 +448,7 @@ class TestMaterialsPhases(unittest.TestCase):
         cls.phases = cls.cats["materials-phases"]
 
     def test_snapshot_count_and_license_tags(self):
-        self.assertGreaterEqual(len(self.phases), 150000)
+        self.assertEqual(len(self.phases), 154387)  # full OPTIMADE endpoint snapshot
         self.assertEqual(len(self.phases), self.phases.meta["count"])
         for e in self.phases.entries:
             self.assertEqual(e["license"], "CC-BY-4.0")
@@ -487,7 +487,7 @@ class TestCompounds(unittest.TestCase):
         cls.comp = cls.cats["compounds"]
 
     def test_count_inchikey_identity(self):
-        self.assertGreaterEqual(len(self.comp), 240000)
+        self.assertGreaterEqual(len(self.comp), 490000)
         self.assertEqual(len(self.comp), self.comp.meta["count"])
         keys = [e["inchikey"] for e in self.comp.entries]
         self.assertTrue(all(keys))
